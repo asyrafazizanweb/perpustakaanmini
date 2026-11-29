@@ -39,7 +39,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       fetch(req)
         .then(res => putCopy(CACHE, req, res))
-        .catch(() => caches.match(req, { ignoreSearch: true }).then(c => c || caches.match('./index.html')))
+        .catch(() => caches.match(req, { ignoreSearch: true }).then(c => c || caches.match('./index.html')).then(c => c || Response.error()))
     );
     return;
   }
