@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#193f3b">
-<meta name="app-version" content="13">
+<meta name="app-version" content="14">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Perpustakaan Mini Muhammad Asyraf Azizan</title>
@@ -666,6 +666,366 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   <button type="button" data-go="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><span id="sheetThemeLabel">Tukar tema</span></button>
   <button type="button" data-go="lock" id="sheetLockBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Kunci sekarang</button>
 </div>
+<script id="pm-core">
+// ===== PMCore: teras tulen Perpustakaan Mini (tiada DOM, tiada storan, tiada rangkaian) =====
+// Diuji terus dalam Node (tests/core14_test.mjs). Sistem utama hanya memanggil interface di bawah.
+window.PMCore = (() => {
+  'use strict';
+  const TYPES = ['books', 'loans', 'categories', 'wishlist', 'borrowings'];
+  const EPOCH = '2000-01-01T00:00:00.000Z';
+  const CODE_PREFIX = 'MAA', TOMBSTONE_DAYS = 180, SCHEMA_VERSION = 3;
+  const DEFAULT_CATEGORIES = ['Fiksyen', 'Biografi', 'Agama', 'Sejarah', 'Sains', 'Perniagaan'];
+
+  // ---------- Utiliti asas ----------
+  const str = v => (v == null ? '' : String(v));
+  const arr = v => (Array.isArray(v) ? v : []);
+  const lc = s => str(s).trim().toLocaleLowerCase('ms-MY');
+  const nowIso = () => new Date().toISOString();
+  function newId(prefix) { return (prefix ? prefix + '-' : '') + Date.now() + Math.random().toString(16).slice(2, 8); }
+  function hashStr(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16) + '-' + s.length.toString(16); }
+  const IMG_RE = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
+  const safeImg = src => (typeof src === 'string' && IMG_RE.test(src) ? src : '');
+  const emptyDels = () => Object.fromEntries(TYPES.map(t => [t, {}]));
+  const codeNum = c => Number(str(c).match(/^MAA(\d+)$/)?.[1] || 0);
+  const pad = n => String(n).padStart(5, '0');
+
+  // ---------- Cap masa monotonik ----------
+  // Sentiasa lebih baharu daripada versi sebelumnya, walaupun jam peranti ini lebih lambat.
+  const after = iso => new Date(new Date(iso).getTime() + 1).toISOString();
+  const laterOf = (t, ...ts) => ts.reduce((m, x) => (x && x >= m ? after(x) : m), t);
+  function touch(r, t = nowIso()) { t = laterOf(t, r.updatedAt); r.updatedAt = t; if (!r.createdAt) r.createdAt = t; return r; }
+  const tombTime = (r, t = nowIso()) => laterOf(t, r && r.updatedAt);
+  function tsFromId(id) { const m = String(id || '').match(/^(\d{13})/); return m ? new Date(Number(m[1])).toISOString() : null; }
+  function normTimes(r) { if (!r.createdAt) r.createdAt = tsFromId(r.id) || EPOCH; if (!r.updatedAt) r.updatedAt = r.createdAt; return r; }
+
+  // ---------- Format teks ----------
+  const formatTajuk = v => str(v).toLocaleUpperCase('ms-MY').trim();
+  const formatPenulis = v => str(v).trim().toLocaleLowerCase('ms-MY').replace(/(^|[\s\-’'])\p{L}/gu, m => m.toLocaleUpperCase('ms-MY'));
+  const parseTags = v => [...new Set(str(v).split(',').map(t => t.trim().replace(/\s+/g, ' ')).filter(Boolean).map(t => t.slice(0, 40)))];
+
+  // ---------- Jadual medan rekod Buku ----------
+  // borang: id elemen dalam borang buku · bersih: 'trim' | 'ruang' (trim + satukan ruang) | tiada (nilai mentah)
+  const BOOK_SCHEMA = [
+    { k: 'bookCode' }, { k: 'format', borang: 'format' }, { k: 'genre' }, { k: 'categoryId' },
+    { k: 'isbn', borang: 'isbn', bersih: 'trim' }, { k: 'title', borang: 'title', bersih: 'tajuk' },
+    { k: 'publisher', borang: 'publisher', bersih: 'trim' }, { k: 'author', borang: 'author', bersih: 'penulis' },
+    { k: 'reading', borang: 'reading' }, { k: 'price', borang: 'price' }, { k: 'source' }, { k: 'purchase' },
+    { k: 'publishPlace', borang: 'publishPlace', bersih: 'trim' }, { k: 'year', borang: 'year' },
+    { k: 'coverHash' }, { k: 'coverPath' }, { k: 'coverUploaded' }, { k: 'dupOk' }, { k: 'tags' },
+    { k: 'edition', borang: 'edition', bersih: 'trim' }, { k: 'language', borang: 'language' }, { k: 'pages', borang: 'pages' },
+    { k: 'condition', borang: 'condition' }, { k: 'series', borang: 'series', bersih: 'ruang' }, { k: 'volume', borang: 'volume' },
+    { k: 'seriesTotal', borang: 'seriesTotal' }, { k: 'createdAt' }, { k: 'updatedAt' }
+  ];
+  const BOOK_FIELDS = BOOK_SCHEMA.map(f => f.k);
+  const BOOK_FORM_FIELDS = BOOK_SCHEMA.filter(f => f.borang);
+  const CLEANERS = { trim: v => str(v).trim(), ruang: v => str(v).trim().replace(/\s+/g, ' '), tajuk: formatTajuk, penulis: v => formatPenulis(v).trim() };
+  const bersihMedan = (f, v) => (CLEANERS[f.bersih] || str)(v);
+  // Nilai borang (id → nilai) → medan buku yang berasal daripada borang
+  function bukuDaripadaBorang(nilai) { const o = {}; BOOK_FORM_FIELDS.forEach(f => { o[f.k] = bersihMedan(f, nilai[f.borang]); }); return o; }
+  // Medan buku → nilai borang (id → nilai)
+  function borangDaripadaBuku(b) { const o = {}; BOOK_FORM_FIELDS.forEach(f => { o[f.borang] = str(b[f.k]); }); return o; }
+  // Rekod buku dengan semua medan kosong (untuk pukal / rekod baharu)
+  function bukuKosong(isi = {}) { const b = {}; BOOK_FIELDS.forEach(k => { if (k !== 'createdAt' && k !== 'updatedAt') b[k] = ''; }); b.cover = ''; return Object.assign(b, isi); }
+
+  // ---------- Padanan buku ----------
+  // ISBN-10 → ISBN-13 supaya kedua-dua format dianggap sama. Kod pendek (< 8 aksara) bukan ISBN/ISSN.
+  function isbnKey(v) {
+    let s = str(v).toUpperCase().replace(/[^0-9X]/g, '');
+    if (/^\d{9}[\dX]$/.test(s)) {
+      const core = '978' + s.slice(0, 9); let sum = 0;
+      for (let i = 0; i < 12; i++) sum += Number(core[i]) * (i % 2 ? 3 : 1);
+      s = core + ((10 - (sum % 10)) % 10);
+    }
+    return s.length >= 8 ? s : '';
+  }
+  const textKey = v => str(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('ms-MY').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const normCode = s => str(s).replace(/[\s-]/g, '').toUpperCase();
+  const isIsbnBuku = v => { const k = isbnKey(v); return k.length === 13 && /^97[89]/.test(k); };
+  // Satu peraturan "buku yang sama": ISBN sama; atau tajuk sama dengan penulis sama / salah satu tanpa penulis.
+  function sebabSama(a, b) {
+    const ia = isbnKey(a.isbn);
+    if (ia && ia === isbnKey(b.isbn)) return 'ISBN sama';
+    const ta = textKey(a.title);
+    if (!ta || ta !== textKey(b.title)) return '';
+    const pa = textKey(a.author), pb = textKey(b.author);
+    if (pa && pb) return pa === pb ? 'tajuk & penulis sama' : '';
+    return 'tajuk sama';
+  }
+  function cariSama(calon, senarai, kecualiId = '') { const out = []; senarai.forEach(b => { if (b.id === kecualiId) return; const reason = sebabSama(calon, b); if (reason) out.push({ book: b, reason }); }); return out; }
+  const dimiliki = (rekod, buku) => buku.find(b => sebabSama(rekod, b)) || null;
+  // Semua buku yang tergolong dalam kumpulan pendua (peraturan yang sama dengan amaran borang).
+  // Kumpulan ditanda jika lebih daripada satu naskhah belum disahkan sebagai tambahan (dupOk).
+  function idPendua(senarai) {
+    const parent = new Map(), find = x => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+    senarai.forEach(b => parent.set(b.id, b.id));
+    const join = (a, b) => { const ra = find(a.id), rb = find(b.id); if (ra !== rb) parent.set(ra, rb); };
+    const byKey = new Map(), add = (k, b) => { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(b); };
+    senarai.forEach(b => { const ik = isbnKey(b.isbn); if (ik) add('i:' + ik, b); const tk = textKey(b.title); if (tk) add('t:' + tk, b); });
+    byKey.forEach((g, k) => {
+      if (k[0] === 'i') { for (let i = 1; i < g.length; i++) join(g[0], g[i]); return; }
+      for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) if (sebabSama(g[i], g[j])) join(g[i], g[j]);
+    });
+    const groups = new Map(); senarai.forEach(b => { const r = find(b.id); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(b); });
+    const ids = new Set();
+    groups.forEach(g => { if (g.length > 1 && g.filter(b => !b.dupOk).length > 1) g.forEach(b => ids.add(b.id)); });
+    return ids;
+  }
+  // Kod yang diimbas/ditaip → buku dengan nombor katalog atau ISBN yang sama
+  function cariKod(raw, senarai) {
+    const kod = normCode(raw), isbn = isbnKey(raw);
+    if (!kod) return { kod, isbn, ikutKod: [], ikutIsbn: [] };
+    return { kod, isbn, ikutKod: senarai.filter(b => b.bookCode && normCode(b.bookCode) === kod), ikutIsbn: isbn ? senarai.filter(b => isbnKey(b.isbn) === isbn) : [] };
+  }
+
+  // ---------- Normalisasi payload ----------
+  function cleanBook(raw, recomputeHash) {
+    if (!raw || typeof raw !== 'object') return null;
+    const b = { id: str(raw.id).trim() || newId('') };
+    BOOK_FIELDS.forEach(k => { b[k] = str(raw[k]); });
+    b.cover = safeImg(raw.cover);
+    if (b.cover && (recomputeHash || !b.coverHash)) b.coverHash = hashStr(b.cover);
+    return normTimes(b);
+  }
+  const LOAN_FIELDS = ['bookId', 'borrower', 'status', 'borrowDate', 'returnDate', 'createdAt', 'updatedAt'];
+  const WISH_FIELDS = ['title', 'author', 'isbn', 'targetPrice', 'shop', 'note', 'origin', 'createdAt', 'updatedAt'];
+  const BORROW_FIELDS = ['title', 'author', 'isbn', 'lender', 'lenderType', 'borrowDate', 'dueDate', 'returnDate', 'note', 'createdAt', 'updatedAt'];
+  function cleanGeneric(fields, required) {
+    return raw => {
+      if (!raw || typeof raw !== 'object') return null;
+      const r = { id: str(raw.id).trim() || newId('') };
+      fields.forEach(k => { r[k] = str(raw[k]); });
+      if (required && !r[required].trim()) return null;
+      return normTimes(r);
+    };
+  }
+  const cleanLoanBase = cleanGeneric(LOAN_FIELDS);
+  const cleanLoan = raw => { const l = cleanLoanBase(raw); if (l && !l.status) l.status = 'Dipinjam'; return l; };
+  const cleanWish = cleanGeneric(WISH_FIELDS, 'title'), cleanBorrow = cleanGeneric(BORROW_FIELDS, 'title');
+  function cleanCategory(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = str(raw.name).trim().replace(/\s+/g, ' ').slice(0, 60);
+    if (!name) return null;
+    return normTimes({ id: str(raw.id).trim() || newId('cat'), name, parent: str(raw.parent), createdAt: str(raw.createdAt), updatedAt: str(raw.updatedAt) });
+  }
+  function cleanDeletions(d) {
+    const out = emptyDels();
+    if (d && typeof d === 'object') TYPES.forEach(t => { const src = d[t]; if (src && typeof src === 'object') Object.entries(src).forEach(([id, ts]) => { if (typeof ts === 'string') out[t][id] = ts; }); });
+    return out;
+  }
+  const legacyCat = name => ({ id: 'legacy-g-' + hashStr(lc(name)), name, parent: '', createdAt: EPOCH, updatedAt: EPOCH });
+  function deriveCategories(bookList) {
+    const cats = DEFAULT_CATEGORIES.map((name, i) => ({ id: 'legacy-' + i, name, parent: '', createdAt: EPOCH, updatedAt: EPOCH }));
+    bookList.forEach(b => { const name = str(b.genre).trim(); if (name && !cats.some(c => lc(c.name) === lc(name))) cats.push(legacyCat(name)); });
+    return cats;
+  }
+  // Mana-mana bentuk payload (storan, awan, fail sandaran) → katalog bersih
+  function normalisasi(p, { recomputeHash = false } = {}) {
+    p = p && typeof p === 'object' ? p : {};
+    const out = {
+      books: arr(p.books).map(b => cleanBook(b, recomputeHash)).filter(Boolean),
+      loans: arr(p.loans).map(cleanLoan).filter(Boolean),
+      categories: Array.isArray(p.categories) ? p.categories.map(cleanCategory).filter(Boolean) : null,
+      wishlist: arr(p.wishlist).map(cleanWish).filter(Boolean),
+      borrowings: arr(p.borrowings).map(cleanBorrow).filter(Boolean),
+      deletions: cleanDeletions(p.deletions),
+      settings: null,
+      pendingCoverRemovals: arr(p.pendingCoverRemovals).filter(x => typeof x === 'string'),
+      ada: { wishlist: Array.isArray(p.wishlist), borrowings: Array.isArray(p.borrowings) }
+    };
+    if (!out.categories) out.categories = deriveCategories(out.books);
+    const s = p.settings && typeof p.settings === 'object' ? p.settings : null;
+    const name = str(s ? s.libraryName : '').trim();
+    if (name) out.settings = { libraryName: name.slice(0, 90), updatedAt: str(s.updatedAt) || EPOCH };
+    return out;
+  }
+
+  // ---------- Integriti katalog ----------
+  // Betulkan rujukan & pertindihan selepas muat/gabung (mengubah kat). Pulangkan nota perubahan ID buku.
+  function integriti(kat, t = nowIso()) {
+    const notes = [], dels = kat.deletions;
+    // 1. Kategori: induk tidak sah, nama berganda (contoh: kategori dicipta berasingan pada dua peranti)
+    const ids = new Set(kat.categories.map(c => c.id));
+    kat.categories.forEach(c => { if (c.parent && (!ids.has(c.parent) || c.parent === c.id)) c.parent = ''; });
+    const byName = new Map(), remap = {};
+    [...kat.categories].sort((a, b) => (a.id < b.id ? -1 : 1)).forEach(c => { const k = lc(c.name); if (byName.has(k)) remap[c.id] = byName.get(k).id; else byName.set(k, c); });
+    if (Object.keys(remap).length) {
+      kat.categories = kat.categories.filter(c => !remap[c.id]);
+      Object.keys(remap).forEach(id => { dels.categories[id] = t; });
+      kat.categories.forEach(c => { if (remap[c.parent]) { c.parent = remap[c.parent]; touch(c, t); } });
+    }
+    // 2. Buku → kategori (disimpan mengikut ID; nama hanya salinan untuk eksport)
+    const catById = new Map(kat.categories.map(c => [c.id, c]));
+    kat.books.forEach(b => {
+      let cat = catById.get(remap[b.categoryId] || b.categoryId);
+      if (!cat) {
+        const name = str(b.genre).trim();
+        if (name) {
+          cat = kat.categories.find(c => lc(c.name) === lc(name));
+          if (!cat) { cat = legacyCat(name); kat.categories.push(cat); catById.set(cat.id, cat); }
+        }
+      }
+      const newCid = cat ? cat.id : '';
+      if (newCid !== b.categoryId) { const had = !!b.categoryId; b.categoryId = newCid; if (had) touch(b, t); }
+      if (cat) b.genre = cat.name;
+    });
+    // 3. Pinjaman bagi buku yang telah dipadam
+    const bookIds = new Set(kat.books.map(b => b.id));
+    kat.loans = kat.loans.filter(l => { if (dels.books[l.bookId] && !bookIds.has(l.bookId)) { dels.loans[l.id] = t; return false; } return true; });
+    // 4. ID buku kosong / berganda (contoh: buku ditambah pada dua peranti sebelum sync)
+    let max = kat.books.reduce((m, b) => Math.max(m, codeNum(b.bookCode)), 0);
+    const seen = new Set();
+    [...kat.books].sort((a, b) => str(a.createdAt).localeCompare(str(b.createdAt)) || (a.id < b.id ? -1 : 1)).forEach(b => {
+      const c = str(b.bookCode);
+      if (!c) { b.bookCode = CODE_PREFIX + pad(++max); touch(b, t); }
+      else if (seen.has(c)) { b.bookCode = CODE_PREFIX + pad(++max); touch(b, t); notes.push(c + ' → ' + b.bookCode + ' (' + (b.title || 'buku') + ')'); }
+      seen.add(b.bookCode);
+    });
+    // 5. Kemas rekod pemadaman lama atau yang telah dibatalkan
+    const cutoff = new Date(new Date(t).getTime() - TOMBSTONE_DAYS * 864e5).toISOString();
+    TYPES.forEach(type => {
+      const live = new Map(kat[type].map(r => [r.id, r]));
+      Object.entries(dels[type]).forEach(([id, ts]) => { const r = live.get(id); if ((r && str(r.updatedAt) > ts) || ts < cutoff) delete dels[type][id]; });
+    });
+    return notes;
+  }
+
+  // ---------- Gabungan ----------
+  function gabungRekod(local, remote, dels, localWinsTie = false) {
+    const m = new Map();
+    remote.forEach(r => m.set(r.id, r));
+    local.forEach(l => { const r = m.get(l.id); if (!r || str(l.updatedAt) > str(r.updatedAt) || (localWinsTie && str(l.updatedAt) === str(r.updatedAt))) m.set(l.id, l); });
+    return [...m.values()].filter(x => { const d = dels[x.id]; return !d || d < str(x.updatedAt); });
+  }
+  function gabungTombstone(a, b) {
+    const out = emptyDels();
+    TYPES.forEach(t => [a[t] || {}, b[t] || {}].forEach(src => Object.entries(src).forEach(([id, ts]) => { if (!out[t][id] || ts > out[t][id]) out[t][id] = ts; })));
+    return out;
+  }
+  const tandaan = k => TYPES.map(t => k[t].length + ':' + k[t].reduce((m, r) => (str(r.updatedAt) > m ? str(r.updatedAt) : m), '') + ':' + k[t].map(r => r.id).sort().join(',')).join('|') + '|' + TYPES.map(t => Object.keys(k.deletions[t]).length).join(',') + '|' + str(k.settings && k.settings.updatedAt) + '|' + k.pendingCoverRemovals.length;
+  const salinKatalog = k => ({ books: [...k.books], loans: [...k.loans], categories: [...k.categories], wishlist: [...k.wishlist], borrowings: [...k.borrowings], deletions: cleanDeletions(k.deletions), settings: k.settings, pendingCoverRemovals: [...arr(k.pendingCoverRemovals)] });
+  /**
+   * Satu enjin untuk semua laluan yang menggabungkan atau menggantikan katalog.
+   * semasa: katalog dalam memori · masuk: payload mentah (storan, awan atau fail) · pilihan:
+   *   mod 'gabung'     — per rekod, yang terbaharu menang (tab lain, awan). seri: 'tempatan' | 'masuk'
+   *   mod 'terima'     — masuk menggantikan semasa seadanya (muat awal, guna data awan sahaja)
+   *   mod 'ambil-alih' — masuk menjadi data utama: rekod lain dipadam (tombstone), semua diberi cap masa baharu (import / pulih sandaran)
+   * Pulangkan { katalog, nota, berubah }. semasa tidak diubah kecuali objek rekod yang dikongsi (integriti boleh membetulkannya).
+   */
+  function gabungKatalog(semasa, masuk, { mod = 'gabung', seri = 'masuk', recomputeHash = false, t = nowIso() } = {}) {
+    const asal = semasa ? salinKatalog(semasa) : { books: [], loans: [], categories: [], wishlist: [], borrowings: [], deletions: emptyDels(), settings: null, pendingCoverRemovals: [] };
+    const r = masuk ? normalisasi(masuk, { recomputeHash }) : null;
+    let k;
+    if (mod === 'gabung') {
+      k = salinKatalog(asal);
+      if (r) {
+        k.deletions = gabungTombstone(asal.deletions, r.deletions);
+        TYPES.forEach(type => { k[type] = gabungRekod(asal[type], r[type], k.deletions[type], seri === 'tempatan'); });
+        if (r.settings && str(r.settings.updatedAt) > str(asal.settings && asal.settings.updatedAt)) k.settings = r.settings;
+        r.pendingCoverRemovals.forEach(x => { if (!k.pendingCoverRemovals.includes(x)) k.pendingCoverRemovals.push(x); });
+      }
+    } else if (mod === 'terima') {
+      r || (() => { throw new Error('Tiada data untuk diterima'); })();
+      k = { books: r.books, loans: r.loans, categories: r.categories, wishlist: r.ada.wishlist ? r.wishlist : asal.wishlist, borrowings: r.ada.borrowings ? r.borrowings : asal.borrowings, deletions: r.deletions, settings: r.settings || asal.settings, pendingCoverRemovals: semasa ? asal.pendingCoverRemovals : r.pendingCoverRemovals };
+      // Rekod yang hanya ada pada peranti ini dibuang dengan tombstone, supaya tab lain yang masih memegangnya tidak memulihkannya semula
+      if (semasa) TYPES.forEach(type => { if (k[type] === asal[type]) return; const inc = new Set(k[type].map(x => x.id)); asal[type].forEach(x => { if (!inc.has(x.id) && !(k.deletions[type][x.id] > str(x.updatedAt))) k.deletions[type][x.id] = tombTime(x, t); }); });
+    } else if (mod === 'ambil-alih') {
+      r || (() => { throw new Error('Tiada data untuk diimport'); })();
+      k = { deletions: cleanDeletions(asal.deletions), settings: asal.settings, pendingCoverRemovals: [...asal.pendingCoverRemovals] };
+      TYPES.forEach(type => {
+        if ((type === 'wishlist' || type === 'borrowings') && !r.ada[type]) { k[type] = asal[type]; return; } // fail lama tanpa jenis ini: kekalkan
+        const inc = new Set(r[type].map(x => x.id));
+        asal[type].forEach(x => { if (!inc.has(x.id)) k.deletions[type][x.id] = tombTime(x, t); });
+        r[type].forEach(x => { delete k.deletions[type][x.id]; const lama = asal[type].find(y => y.id === x.id); touch(x, laterOf(t, lama && lama.updatedAt)); });
+        k[type] = r[type];
+      });
+      const lamaById = new Map(asal.books.map(b => [b.id, b]));
+      k.books.forEach(b => {
+        const p = lamaById.get(b.id);
+        if (p && b.cover && p.coverHash === b.coverHash) { b.coverPath = p.coverPath; b.coverUploaded = p.coverUploaded; }
+        else if (b.cover) b.coverUploaded = '';
+      });
+      const baru = new Set(k.books.map(b => b.id));
+      asal.books.forEach(b => { if (b.coverPath && !baru.has(b.id) && !k.pendingCoverRemovals.includes(b.coverPath)) k.pendingCoverRemovals.push(b.coverPath); });
+      const name = str(masuk.settings && masuk.settings.libraryName || masuk.libraryName).trim();
+      if (name) k.settings = { libraryName: name.slice(0, 90), updatedAt: laterOf(t, asal.settings && asal.settings.updatedAt) };
+    } else throw new Error('Mod gabungan tidak dikenali: ' + mod);
+    const nota = integriti(k, t);
+    return { katalog: k, nota, berubah: !semasa || tandaan(k) !== tandaan(asal) };
+  }
+
+  // ---------- Kulit buku selepas gabungan ----------
+  // lama: Map id → { cover, coverHash } sebelum gabungan. Pulangkan operasi untuk dilaksanakan oleh pemanggil:
+  //   guna  — pasang semula imej dalam memori · muat — baca daripada storan peranti
+  //   simpan / padam — tulis ke storan peranti (hanya jika tulisStor: tab lain menguruskan storannya sendiri)
+  function rancangKulit(lama, buku, { tulisStor = false } = {}) {
+    const ops = [];
+    buku.forEach(b => {
+      const p = lama.get(b.id);
+      if (b.cover) { if (tulisStor && (!p || p.cover !== b.cover)) ops.push({ op: 'simpan', id: b.id, cover: b.cover }); return; }
+      if (b.coverHash && p && p.cover && p.coverHash === b.coverHash) { ops.push({ op: 'guna', id: b.id, cover: p.cover }); return; }
+      // Gambar diganti/dibuang pada peranti lain: salinan dalam storan peranti ini sudah lapuk → padam (imej baharu dimuat turun dari awan).
+      // Dalam tab lain (tulisStor palsu), tab yang membuat perubahan telah menyimpan imej baharu di storan → muat.
+      if (tulisStor && p && p.cover) { ops.push({ op: 'padam', id: b.id }); return; }
+      if (b.coverHash) ops.push({ op: 'muat', id: b.id, coverHash: b.coverHash });
+    });
+    return ops;
+  }
+
+  // ---------- Penyegerak awan (di sebalik port) ----------
+  /**
+   * port: { baca() → {payload, updated_at} | null, tulisJika(payload, updated_at) → bool, cipta(payload) → bool }
+   * gabung(payloadAwan) → nota[] (pemanggil menggabungkan ke dalam katalognya) · sebelumTulis() (contoh: muat naik kulit)
+   * bina() → payload untuk ditulis. Tiada penulisan tanpa syarat: jika peranti lain menulis dahulu, baca dan gabung semula.
+   */
+  async function segerak({ port, gabung, bina, sebelumTulis, maks = 4 }) {
+    const nota = [];
+    for (let cubaan = 1; cubaan <= maks; cubaan++) {
+      const remote = await port.baca();
+      nota.push(...arr(await gabung(remote ? remote.payload : null)));
+      if (sebelumTulis) await sebelumTulis();
+      const payload = bina();
+      const ok = remote ? await port.tulisJika(payload, remote.updated_at) : await port.cipta(payload);
+      if (ok) return { cubaan, nota };
+    }
+    const e = new Error('peranti lain sedang menulis ke awan pada masa yang sama; akan dicuba semula');
+    e.konflik = true; throw e;
+  }
+  // Payload awan: kulit buku dihantar bersama rekod hanya jika belum dimuat naik ke Storage
+  function binaPayload(kat, t = nowIso()) {
+    return {
+      version: SCHEMA_VERSION, updatedAt: t, loans: kat.loans, categories: kat.categories, wishlist: kat.wishlist, borrowings: kat.borrowings, deletions: kat.deletions, settings: kat.settings,
+      books: kat.books.map(b => {
+        const o = { ...b }; delete o.cover;
+        if (b.cover && !(b.coverPath && b.coverUploaded === b.coverHash)) { o.cover = b.cover; o.coverPath = ''; o.coverUploaded = ''; }
+        if (!b.cover && !b.coverPath) o.coverHash = '';
+        return o;
+      })
+    };
+  }
+
+  // Adapter port dalam memori (ujian & simulasi konflik)
+  function portMemori(awal = null) {
+    const s = { row: awal ? { payload: awal, updated_at: 't0' } : null, n: 0, tulis: 0 };
+    return {
+      s,
+      async baca() { return s.row ? JSON.parse(JSON.stringify(s.row)) : null; },
+      async tulisJika(payload, prev) { if (!s.row || s.row.updated_at !== prev) return false; s.row = { payload: JSON.parse(JSON.stringify(payload)), updated_at: 't' + (++s.n) }; s.tulis++; return true; },
+      async cipta(payload) { if (s.row) return false; s.row = { payload: JSON.parse(JSON.stringify(payload)), updated_at: 't' + (++s.n) }; s.tulis++; return true; }
+    };
+  }
+
+  return {
+    TYPES, EPOCH, CODE_PREFIX, SCHEMA_VERSION, DEFAULT_CATEGORIES,
+    str, arr, lc, nowIso, newId, hashStr, safeImg, emptyDels, codeNum, pad,
+    after, laterOf, touch, tombTime, normTimes,
+    formatTajuk, formatPenulis, parseTags,
+    BOOK_SCHEMA, BOOK_FIELDS, bukuDaripadaBorang, borangDaripadaBuku, bukuKosong,
+    isbnKey, textKey, normCode, isIsbnBuku, sebabSama, cariSama, dimiliki, idPendua, cariKod,
+    normalisasi, integriti, gabungRekod, gabungTombstone, gabungKatalog, rancangKulit,
+    segerak, binaPayload, portMemori
+  };
+})();
+</script>
 <script>
 (() => {
   'use strict';
@@ -686,38 +1046,20 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     PIN: 'perpustakaanMini_pin_v1'
   };
   const DEFAULT_NAME = 'Perpustakaan Mini Muhammad Asyraf Azizan';
-  const DEFAULT_CATEGORIES = ['Fiksyen', 'Biografi', 'Agama', 'Sejarah', 'Sains', 'Perniagaan'];
-  const CODE_PREFIX = 'MAA', COVER_BUCKET = 'covers', MAX_BACKUPS = 7, TOMBSTONE_DAYS = 180;
-  const EPOCH = '2000-01-01T00:00:00.000Z';
-  const TYPES = ['books', 'loans', 'categories', 'wishlist', 'borrowings'];
-  const emptyDels = () => Object.fromEntries(TYPES.map(t => [t, {}]));
+  const { TYPES, EPOCH, CODE_PREFIX, str, arr, lc, nowIso, newId, hashStr, safeImg, emptyDels, codeNum, pad, touch, tombTime, laterOf,
+    parseTags, isbnKey, textKey, normCode, formatTajuk } = PMCore;
+  const formatAuthorName = PMCore.formatPenulis;
+  const COVER_BUCKET = 'covers', MAX_BACKUPS = 7;
 
   // ---------- Utiliti ----------
   function lsGet(k, f) { try { const x = localStorage.getItem(k); return x ? JSON.parse(x) : f; } catch (e) { return f; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function lsRaw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
-  const nowIso = () => new Date().toISOString();
-  const str = v => (v == null ? '' : String(v));
-  const arr = v => (Array.isArray(v) ? v : []);
-  const lc = s => str(s).trim().toLocaleLowerCase('ms-MY');
-  function newId(prefix) { return (prefix ? prefix + '-' : '') + Date.now() + Math.random().toString(16).slice(2, 8); }
   function esc(v = '') { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
   function money(v) { return v !== '' && v != null && !Number.isNaN(Number(v)) ? 'RM ' + Number(v).toFixed(2) : '—'; }
-  function hashStr(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16) + '-' + s.length.toString(16); }
-  const IMG_RE = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/]+=*$/;
-  function safeImg(src) { return typeof src === 'string' && IMG_RE.test(src) ? src : ''; }
   function approxBytes(d) { return d ? Math.round((d.length - d.indexOf(',') - 1) * 3 / 4) : 0; }
   function fmtSize(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
-  // Cap masa sentiasa lebih baharu daripada versi sebelumnya — suntingan tidak dibatalkan walaupun jam peranti ini lebih lambat
-  const after = iso => new Date(new Date(iso).getTime() + 1).toISOString();
-  function touch(r, t = nowIso()) { if (r.updatedAt && r.updatedAt >= t) t = after(r.updatedAt); r.updatedAt = t; if (!r.createdAt) r.createdAt = t; return r; }
-  const tombTime = r => { const t = nowIso(); return r && r.updatedAt && r.updatedAt >= t ? after(r.updatedAt) : t; };
-  function tsFromId(id) { const m = String(id || '').match(/^(\d{13})/); return m ? new Date(Number(m[1])).toISOString() : null; }
-  function normTimes(r) { if (!r.createdAt) r.createdAt = tsFromId(r.id) || EPOCH; if (!r.updatedAt) r.updatedAt = r.createdAt; return r; }
-  const codeNum = c => Number(str(c).match(/^MAA(\d+)$/)?.[1] || 0);
-  const pad = n => String(n).padStart(5, '0');
-
   // ---------- Lapisan storan: IndexedDB (utama) / localStorage (sandaran) ----------
   function reqP(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
   function txDone(t) { return new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Transaksi dibatalkan')); }); }
@@ -758,34 +1100,48 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   function setLists(r) { books = r.books; loans = r.loans; categories = r.categories; wishlist = r.wishlist; borrowings = r.borrowings; }
 
   let saveChain = Promise.resolve();
+  // Jalankan fn selepas semua penulisan/gabungan sebelumnya selesai. Pulangkan hasil fn; ralat tidak memutuskan rantai.
+  function enqueue(fn) { const p = saveChain.then(fn); saveChain = p.catch(e => console.warn(e)); return p; }
   function snapshot() { return { schema: 3, books: books.map(({ cover, ...rest }) => rest), loans, categories, wishlist, borrowings, deletions, settings, pendingCoverRemovals }; }
+
+  // ---------- Katalog dalam memori ↔ enjin gabungan PMCore ----------
+  const currentCatalog = () => ({ books, loans, categories, wishlist, borrowings, deletions, settings, pendingCoverRemovals });
+  function applyCatalog(k) { setLists(k); deletions = k.deletions; if (k.settings) settings = k.settings; pendingCoverRemovals = k.pendingCoverRemovals; }
+  const coverMap = () => new Map(books.map(b => [b.id, { cover: b.cover, coverHash: b.coverHash }]));
+  // Laksanakan pelan kulit buku daripada PMCore.rancangKulit
+  async function applyCoverOps(prev, { tulisStor }) {
+    for (const o of PMCore.rancangKulit(prev, books, { tulisStor })) {
+      const b = books.find(x => x.id === o.id); if (!b) continue;
+      if (o.op === 'guna') b.cover = o.cover;
+      else if (o.op === 'simpan') saveCover(o.id, o.cover);
+      else if (o.op === 'padam') saveCover(o.id, '');
+      else if (o.op === 'muat' && store) {
+        const c = safeImg(await store.get('covers', o.id).catch(() => ''));
+        if (c && !b.cover && b.coverHash === o.coverHash) b.cover = c;
+      }
+    }
+  }
+  // Satu pintu untuk semua gabungan/penggantian katalog. Mesti dipanggil di dalam enqueue().
+  async function mergeInto(payload, opts, { tulisStor = true } = {}) {
+    const prev = coverMap();
+    const r = PMCore.gabungKatalog(currentCatalog(), payload, opts);
+    applyCatalog(r.katalog);
+    await applyCoverOps(prev, { tulisStor });
+    return r;
+  }
+  function fixIntegrity() { const k = currentCatalog(); const notes = PMCore.integriti(k); applyCatalog(k); return notes; }
+
   // Beberapa tab/tetingkap boleh membuka sistem serentak. Sebelum menulis, gabungkan dahulu data terkini dalam storan
   // (per rekod, yang terbaharu menang) supaya tab yang lebih lama tidak menindih perubahan dari tab lain.
-  const dataSig = () => [books, loans, categories, wishlist, borrowings].map(l => l.length + ':' + l.reduce((m, r) => (str(r.updatedAt) > m ? str(r.updatedAt) : m), '')).join('|') + '|' + Object.values(deletions).reduce((n, d) => n + Object.keys(d).length, 0) + '|' + str(settings.updatedAt);
   async function mergeFromDisk() {
     if (!store) return false;
     const cur = await store.get('kv', 'data'); if (!cur) return false;
-    const before = dataSig(), prev = coverMap(), r = normalizePayload(cur);
-    deletions = mergeDeletions(deletions, r.deletions);
-    books = mergeById(books, r.books, deletions.books, true); loans = mergeById(loans, r.loans, deletions.loans, true);
-    categories = mergeById(categories, r.categories, deletions.categories, true);
-    wishlist = mergeById(wishlist, r.wishlist, deletions.wishlist, true); borrowings = mergeById(borrowings, r.borrowings, deletions.borrowings, true);
-    if (r.settings && str(r.settings.updatedAt) > str(settings.updatedAt)) settings = r.settings;
-    arr(cur.pendingCoverRemovals).forEach(x => { if (typeof x === 'string' && !pendingCoverRemovals.includes(x)) pendingCoverRemovals.push(x); });
-    const changed = dataSig() !== before;
-    if (changed) fixIntegrity();
-    for (const b of books) {
-      if (b.cover) continue;
-      const p = prev.get(b.id);
-      if (p && p.cover && p.coverHash === b.coverHash) { b.cover = p.cover; continue; }
-      if (b.coverHash) { const c = safeImg(await store.get('covers', b.id)); if (c) b.cover = c; }
-    }
-    return changed;
+    return (await mergeInto(cur, { seri: 'tempatan' }, { tulisStor: false })).berubah;
   }
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel('perpustakaanMini-data') : null;
   let renderTimer = null;
   const scheduleRender = () => { clearTimeout(renderTimer); renderTimer = setTimeout(() => { render(); if (!$('stockMode').hidden) renderStock(); }, 40); };
-  function resyncFromDisk() { saveChain = saveChain.then(async () => { if (await mergeFromDisk()) scheduleRender(); }).catch(e => console.warn(e)); return saveChain; }
+  function resyncFromDisk() { return enqueue(async () => { if (await mergeFromDisk()) scheduleRender(); }); }
   if (bc) bc.onmessage = e => { if (e.data === 'changed') resyncFromDisk(); };
   function persist({ sync = true } = {}) {
     saveChain = saveChain.then(async () => {
@@ -802,156 +1158,42 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     return saveChain;
   }
 
-  // ---------- Pembersihan & normalisasi data ----------
-  const BOOK_FIELDS = ['bookCode', 'format', 'genre', 'categoryId', 'isbn', 'title', 'publisher', 'author', 'reading', 'price', 'source', 'purchase', 'publishPlace', 'year', 'coverHash', 'coverPath', 'coverUploaded', 'dupOk', 'tags', 'edition', 'language', 'pages', 'condition', 'series', 'volume', 'seriesTotal', 'createdAt', 'updatedAt'];
-  const LOAN_FIELDS = ['bookId', 'borrower', 'status', 'borrowDate', 'returnDate', 'createdAt', 'updatedAt'];
-  function cleanBook(raw, recomputeHash) {
-    if (!raw || typeof raw !== 'object') return null;
-    const b = { id: str(raw.id).trim() || newId('') };
-    BOOK_FIELDS.forEach(k => { b[k] = str(raw[k]); });
-    b.cover = safeImg(raw.cover);
-    if (b.cover && (recomputeHash || !b.coverHash)) b.coverHash = hashStr(b.cover);
-    return normTimes(b);
-  }
-  function cleanLoan(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-    const l = { id: str(raw.id).trim() || newId('') };
-    LOAN_FIELDS.forEach(k => { l[k] = str(raw[k]); });
-    if (!l.status) l.status = 'Dipinjam';
-    return normTimes(l);
-  }
-  const WISH_FIELDS = ['title', 'author', 'isbn', 'targetPrice', 'shop', 'note', 'origin', 'createdAt', 'updatedAt'];
-  const BORROW_FIELDS = ['title', 'author', 'isbn', 'lender', 'lenderType', 'borrowDate', 'dueDate', 'returnDate', 'note', 'createdAt', 'updatedAt'];
-  function cleanGeneric(fields, required) {
-    return raw => {
-      if (!raw || typeof raw !== 'object') return null;
-      const r = { id: str(raw.id).trim() || newId('') };
-      fields.forEach(k => { r[k] = str(raw[k]); });
-      if (required && !r[required].trim()) return null;
-      return normTimes(r);
-    };
-  }
-  const cleanWish = cleanGeneric(WISH_FIELDS, 'title'), cleanBorrow = cleanGeneric(BORROW_FIELDS, 'title');
-  const parseTags = v => [...new Set(str(v).split(',').map(t => t.trim().replace(/\s+/g, ' ')).filter(Boolean).map(t => t.slice(0, 40)))];
-  function cleanCategory(raw) {
-    if (!raw || typeof raw !== 'object') return null;
-    const name = str(raw.name).trim().replace(/\s+/g, ' ').slice(0, 60);
-    if (!name) return null;
-    return normTimes({ id: str(raw.id).trim() || newId('cat'), name, parent: str(raw.parent), createdAt: str(raw.createdAt), updatedAt: str(raw.updatedAt) });
-  }
-  function cleanDeletions(d) {
-    const out = emptyDels();
-    if (d && typeof d === 'object') TYPES.forEach(t => { const src = d[t]; if (src && typeof src === 'object') Object.entries(src).forEach(([id, ts]) => { if (typeof ts === 'string') out[t][id] = ts; }); });
-    return out;
-  }
-  function deriveCategories(bookList) {
-    const cats = DEFAULT_CATEGORIES.map((name, i) => ({ id: 'legacy-' + i, name, parent: '', createdAt: EPOCH, updatedAt: EPOCH }));
-    bookList.forEach(b => { const name = str(b.genre).trim(); if (name && !cats.some(c => lc(c.name) === lc(name))) cats.push({ id: 'legacy-g-' + hashStr(lc(name)), name, parent: '', createdAt: EPOCH, updatedAt: EPOCH }); });
-    return cats;
-  }
-  function normalizePayload(p, { recomputeHash = false } = {}) {
-    p = p && typeof p === 'object' ? p : {};
-    const out = {
-      books: arr(p.books).map(b => cleanBook(b, recomputeHash)).filter(Boolean),
-      loans: arr(p.loans).map(cleanLoan).filter(Boolean),
-      categories: Array.isArray(p.categories) ? p.categories.map(cleanCategory).filter(Boolean) : null,
-      wishlist: arr(p.wishlist).map(cleanWish).filter(Boolean),
-      borrowings: arr(p.borrowings).map(cleanBorrow).filter(Boolean),
-      hasWishlist: Array.isArray(p.wishlist), hasBorrowings: Array.isArray(p.borrowings),
-      deletions: cleanDeletions(p.deletions),
-      settings: null
-    };
-    if (!out.categories) out.categories = deriveCategories(out.books);
-    const s = p.settings && typeof p.settings === 'object' ? p.settings : null;
-    if (s && str(s.libraryName).trim()) out.settings = { libraryName: str(s.libraryName).trim().slice(0, 90), updatedAt: str(s.updatedAt) || EPOCH };
-    return out;
-  }
-
-  // Betulkan rujukan & pertindihan selepas muat/gabung. Pulangkan nota perubahan ID buku.
-  function fixIntegrity() {
-    const t = nowIso(), notes = [];
-    // 1. Kategori: induk tidak sah, nama berganda (contoh: kategori yang dicipta berasingan pada dua peranti)
-    const ids = new Set(categories.map(c => c.id));
-    categories.forEach(c => { if (c.parent && (!ids.has(c.parent) || c.parent === c.id)) c.parent = ''; });
-    const byName = new Map(), remap = {};
-    [...categories].sort((a, b) => (a.id < b.id ? -1 : 1)).forEach(c => { const k = lc(c.name); if (byName.has(k)) remap[c.id] = byName.get(k).id; else byName.set(k, c); });
-    if (Object.keys(remap).length) {
-      categories = categories.filter(c => !remap[c.id]);
-      Object.keys(remap).forEach(id => { deletions.categories[id] = t; });
-      categories.forEach(c => { if (remap[c.parent]) { c.parent = remap[c.parent]; touch(c, t); } });
-    }
-    // 2. Buku → kategori (disimpan mengikut ID; nama hanya salinan untuk eksport)
-    books.forEach(b => {
-      const cid = remap[b.categoryId] || b.categoryId;
-      let cat = categories.find(c => c.id === cid);
-      if (!cat) {
-        const name = str(b.genre).trim();
-        if (name) {
-          cat = categories.find(c => lc(c.name) === lc(name));
-          if (!cat) { cat = { id: 'legacy-g-' + hashStr(lc(name)), name, parent: '', createdAt: EPOCH, updatedAt: EPOCH }; categories.push(cat); }
-        }
+  // ---------- Katalog: simpan, buang dan buat asal ----------
+  // Semua perubahan rekod melalui sini supaya cap masa, tombstone, simpanan dan isyarat tab lain sentiasa betul.
+  function setList(type, v) { if (type === 'books') books = v; else if (type === 'loans') loans = v; else if (type === 'categories') categories = v; else if (type === 'wishlist') wishlist = v; else if (type === 'borrowings') borrowings = v; }
+  const katalog = {
+    // Masukkan rekod baharu (di hadapan) atau gantikan rekod sedia ada di tempatnya.
+    simpan(type, rec, t) {
+      touch(rec, t);
+      const l = list(type), i = l.findIndex(x => x.id === rec.id);
+      if (i >= 0) setList(type, l.map(x => (x.id === rec.id ? rec : x))); else setList(type, [rec, ...l]);
+      return rec;
+    },
+    // Buang rekod (buku turut membuang pinjamannya dan menjadualkan kulit awan untuk dipadam).
+    // Pulangkan fungsi buat asal yang memulihkan semuanya.
+    buang(type, ids) {
+      ids = new Set([].concat(ids)); const t = nowIso(), gone = [];
+      const take = (ty, pred) => { const keep = []; list(ty).forEach(r => { if (pred(r)) { const ts = tombTime(r, t); deletions[ty][r.id] = ts; gone.push({ type: ty, rec: r, ts }); } else keep.push(r); }); setList(ty, keep); };
+      take(type, r => ids.has(r.id));
+      if (type === 'books') {
+        take('loans', l => ids.has(l.bookId));
+        gone.forEach(g => { if (g.type === 'books' && g.rec.coverPath && !pendingCoverRemovals.includes(g.rec.coverPath)) pendingCoverRemovals.push(g.rec.coverPath); });
       }
-      const newCid = cat ? cat.id : '';
-      if (newCid !== b.categoryId) { const had = !!b.categoryId; b.categoryId = newCid; if (had) touch(b, t); }
-      if (cat) b.genre = cat.name;
-    });
-    // 3. Pinjaman bagi buku yang telah dipadam
-    loans = loans.filter(l => { if (deletions.books[l.bookId] && !books.some(b => b.id === l.bookId)) { deletions.loans[l.id] = t; return false; } return true; });
-    // 4. ID buku kosong / berganda (contoh: buku ditambah pada dua peranti sebelum sync)
-    let max = books.reduce((m, b) => Math.max(m, codeNum(b.bookCode)), 0);
-    const seen = new Set();
-    [...books].sort((a, b) => str(a.createdAt).localeCompare(str(b.createdAt)) || (a.id < b.id ? -1 : 1)).forEach(b => {
-      const c = str(b.bookCode);
-      if (!c) { b.bookCode = CODE_PREFIX + pad(++max); touch(b, t); }
-      else if (seen.has(c)) { b.bookCode = CODE_PREFIX + pad(++max); touch(b, t); notes.push(c + ' → ' + b.bookCode + ' (' + (b.title || 'buku') + ')'); }
-      seen.add(b.bookCode);
-    });
-    // 5. Kemas rekod pemadaman lama
-    const cutoff = new Date(Date.now() - TOMBSTONE_DAYS * 864e5).toISOString();
-    TYPES.forEach(type => {
-      const live = new Map(list(type).map(r => [r.id, r]));
-      Object.entries(deletions[type]).forEach(([id, ts]) => { const r = live.get(id); if ((r && str(r.updatedAt) > ts) || ts < cutoff) delete deletions[type][id]; });
-    });
-    return notes;
-  }
-
-  // ---------- Gabungan per rekod ----------
-  function mergeById(local, remote, dels, localWinsTie = false) {
-    const m = new Map();
-    remote.forEach(r => m.set(r.id, r));
-    local.forEach(l => { const r = m.get(l.id); if (!r || str(l.updatedAt) > str(r.updatedAt) || (localWinsTie && str(l.updatedAt) === str(r.updatedAt))) m.set(l.id, l); });
-    return [...m.values()].filter(x => { const d = dels[x.id]; return !d || d < str(x.updatedAt); });
-  }
-  function mergeDeletions(a, b) {
-    const out = emptyDels();
-    TYPES.forEach(t => [a[t] || {}, b[t] || {}].forEach(src => Object.entries(src).forEach(([id, ts]) => { if (!out[t][id] || ts > out[t][id]) out[t][id] = ts; })));
-    return out;
-  }
-  const coverMap = () => new Map(books.map(b => [b.id, { cover: b.cover, coverHash: b.coverHash }]));
-  function attachCovers(prev) {
-    books.forEach(b => {
-      const p = prev.get(b.id);
-      if (b.cover) { if (!p || p.cover !== b.cover) saveCover(b.id, b.cover); return; }
-      if (b.coverHash && p && p.cover && p.coverHash === b.coverHash) { b.cover = p.cover; return; }
-      if (p && p.cover) saveCover(b.id, ''); // gambar telah diganti/dibuang pada peranti lain
-    });
-  }
-  function mergeRemote(rp) {
-    const prev = coverMap();
-    if (rp) {
-      const r = normalizePayload(rp);
-      deletions = mergeDeletions(deletions, r.deletions);
-      books = mergeById(books, r.books, deletions.books);
-      loans = mergeById(loans, r.loans, deletions.loans);
-      categories = mergeById(categories, r.categories, deletions.categories);
-      wishlist = mergeById(wishlist, r.wishlist, deletions.wishlist);
-      borrowings = mergeById(borrowings, r.borrowings, deletions.borrowings);
-      if (r.settings && str(r.settings.updatedAt) > str(settings.updatedAt)) settings = r.settings;
-    }
-    const notes = fixIntegrity();
-    attachCovers(prev);
-    return notes;
-  }
+      return { pulih: () => katalog.pulih(gone), kira: ty => gone.filter(g => g.type === ty).length };
+    },
+    pulih(gone) {
+      const t = nowIso();
+      gone.forEach(({ type, rec, ts }) => {
+        delete deletions[type][rec.id];
+        touch(rec, laterOf(t, ts)); // mesti lebih baharu daripada tombstone yang mungkin sudah sampai ke tab/peranti lain
+        if (type === 'books' && rec.coverPath) { pendingCoverRemovals = pendingCoverRemovals.filter(p => p !== rec.coverPath); rec.coverUploaded = ''; }
+        if (type === 'books' && rec.cover) saveCover(rec.id, rec.cover);
+        if (!list(type).some(x => x.id === rec.id)) setList(type, [...list(type), rec]);
+      });
+      return gone.length;
+    },
+    selesai() { persist(); render(); }
+  };
 
   // ---------- Toast & dialog ----------
   let toastTimer = null, undoFn = null;
@@ -1154,8 +1396,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   function togglePurchaseField() { const buying = $('source').value === 'Beli'; $('purchaseField').hidden = !buying; $('purchase').required = buying; if (!buying) $('purchase').value = ''; }
   $('source').addEventListener('change', togglePurchaseField);
   function nextBookCode() { return CODE_PREFIX + pad(books.reduce((m, b) => Math.max(m, codeNum(b.bookCode)), 0) + 1); }
-  function formatAuthorName(value) { return String(value || '').trim().toLocaleLowerCase('ms-MY').replace(/(^|[\s\-’'])\p{L}/gu, m => m.toLocaleUpperCase('ms-MY')); }
-  $('title').addEventListener('blur', () => { $('title').value = $('title').value.toLocaleUpperCase('ms-MY').trim(); });
+  $('title').addEventListener('blur', () => { $('title').value = formatTajuk($('title').value); });
   $('author').addEventListener('blur', () => { $('author').value = formatAuthorName($('author').value); });
   function resetBook(clearDraft = true) { if (clearDraft) clearDraftData('book'); $('bookForm').reset(); $('bookId').value = ''; $('bookCode').value = nextBookCode(); currentCover = ''; $('coverPreview').innerHTML = ''; $('saveBookBtn').textContent = 'Simpan Buku'; $('bookFormTitle').textContent = 'Tambah Buku'; $('tags').value = ''; $('tagEntry').value = ''; renderTagChips(); pendingWishId = ''; togglePurchaseField(); updateDraftStatus('book', false); renderDupWarning(); }
   function resetLoan(clearDraft = true) { if (clearDraft) clearDraftData('loan'); $('loanForm').reset(); $('loanId').value = ''; $('saveLoanBtn').textContent = 'Simpan Rekod Pinjaman'; updateDraftStatus('loan', false); }
@@ -1188,7 +1429,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     e.preventDefault();
     if (savingBook) return;
     commitTagEntry();
-    $('title').value = $('title').value.toLocaleUpperCase('ms-MY').trim();
+    $('title').value = formatTajuk($('title').value);
     $('author').value = formatAuthorName($('author').value);
     const id = $('bookId').value || newId('');
     const old = books.find(b => b.id === id);
@@ -1209,26 +1450,21 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     }
     const cat = categories.find(c => c.id === $('genre').value);
     const source = $('source').value;
-    const b = Object.assign({}, old || {}, {
-      id, bookCode: old?.bookCode || nextBookCode(), format: $('format').value,
-      categoryId: cat ? cat.id : '', genre: cat ? cat.name : '',
-      isbn: $('isbn').value.trim(), title: $('title').value.trim(), publisher: $('publisher').value.trim(), author: $('author').value.trim(),
-      reading: $('reading').value, price: $('price').value, source, purchase: source === 'Beli' ? $('purchase').value.trim() : '',
-      publishPlace: $('publishPlace').value.trim(), year: $('year').value, dupOk,
-      tags: currentTags().join(', '), edition: $('edition').value.trim(), language: $('language').value, pages: $('pages').value,
-      condition: $('condition').value, series: $('series').value.trim().replace(/\s+/g, ' '), volume: $('volume').value, seriesTotal: $('seriesTotal').value
+    const form = {}; PMCore.BOOK_SCHEMA.forEach(f => { if (f.borang) form[f.borang] = $(f.borang).value; });
+    const b = Object.assign({}, old || {}, PMCore.bukuDaripadaBorang(form), {
+      id, bookCode: old?.bookCode || nextBookCode(), categoryId: cat ? cat.id : '', genre: cat ? cat.name : '',
+      source, purchase: source === 'Beli' ? $('purchase').value.trim() : '', dupOk, tags: currentTags().join(', ')
     });
     const cover = safeImg(currentCover) || old?.cover || '';
     if (cover !== (old?.cover || '')) { b.cover = cover; b.coverHash = cover ? hashStr(cover) : ''; b.coverUploaded = ''; saveCover(id, cover); }
     else b.cover = cover;
-    touch(b);
-    if (old) books = books.map(x => (x.id === id ? b : x)); else books.unshift(b);
-    // Buku yang baru dibeli: buang daripada senarai hajat
-    const wished = old ? [] : wishlist.filter(w => w.id === pendingWishId || (isbnKey(w.isbn) && isbnKey(w.isbn) === isbnKey(b.isbn)) || (textKey(w.title) === textKey(b.title) && (!textKey(w.author) || textKey(w.author) === textKey(b.author))));
-    if (wished.length) { const t = nowIso(); wishlist = wishlist.filter(w => !wished.includes(w)); wished.forEach(w => { deletions.wishlist[w.id] = tombTime(w); }); }
-    persist(); resetBook(true); render(); showTab('collectionPanel');
+    katalog.simpan('books', b);
+    // Buku yang baru dibeli: buang daripada senarai hajat (peraturan padanan yang sama dengan amaran pendua)
+    const wished = old ? [] : wishlist.filter(w => w.id === pendingWishId || PMCore.sebabSama(w, b));
+    const undoWish = wished.length ? katalog.buang('wishlist', wished.map(w => w.id)) : null;
+    resetBook(true); katalog.selesai(); showTab('collectionPanel');
     const msg = (old ? 'Buku dikemaskini.' : 'Buku ' + b.bookCode + ' disimpan.') + (wished.length ? ` Dibuang daripada senarai hajat: ${wished.map(w => w.title).join(', ')}.` : '');
-    toast(msg, wished.length ? { undo: () => { wished.forEach(w => { delete deletions.wishlist[w.id]; touch(w); wishlist.push(w); }); persist(); render(); toast('Senarai hajat dipulihkan.'); } } : {});
+    toast(msg, undoWish ? { undo: () => { undoWish.pulih(); katalog.selesai(); toast('Senarai hajat dipulihkan.'); } } : {});
   });
   $('resetBookBtn').addEventListener('click', () => resetBook(true));
 
@@ -1237,9 +1473,8 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     e.preventDefault();
     const id = $('loanId').value || newId('');
     const old = loans.find(x => x.id === id);
-    const l = touch(Object.assign({}, old || {}, { id, bookId: $('loanBook').value, borrower: $('borrower').value.trim(), status: $('loanStatus').value, borrowDate: $('borrowDate').value, returnDate: $('returnDate').value }));
-    if (old) loans = loans.map(x => (x.id === id ? l : x)); else loans.unshift(l);
-    persist(); resetLoan(true); render();
+    katalog.simpan('loans', Object.assign({}, old || {}, { id, bookId: $('loanBook').value, borrower: $('borrower').value.trim(), status: $('loanStatus').value, borrowDate: $('borrowDate').value, returnDate: $('returnDate').value }));
+    resetLoan(true); katalog.selesai();
     toast(old ? 'Rekod pinjaman dikemaskini.' : 'Rekod pinjaman disimpan.');
   });
   $('resetLoanBtn').addEventListener('click', () => resetLoan(true));
@@ -1280,10 +1515,10 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
       const c = categories.find(x => x.id === del.dataset.deleteCategory); if (!c) return;
       if (books.some(b => b.categoryId === c.id)) { $('categoryStatus').textContent = 'Kategori ini masih digunakan oleh buku. Tukar kategori buku tersebut dahulu.'; return; }
       if (categories.some(x => x.parent === c.id)) { $('categoryStatus').textContent = 'Kategori ini mempunyai subkategori. Padam atau pindahkan subkategori dahulu.'; return; }
-      categories = categories.filter(x => x.id !== c.id); deletions.categories[c.id] = tombTime(c);
-      persist(); if (editingCategoryId === c.id) resetCategoryForm(); render();
+      const undo = katalog.buang('categories', c.id);
+      if (editingCategoryId === c.id) resetCategoryForm(); katalog.selesai();
       $('categoryStatus').textContent = 'Kategori "' + c.name + '" dipadam.';
-      toast('Kategori "' + c.name + '" dipadam.', { undo: () => { delete deletions.categories[c.id]; touch(c); categories.push(c); persist(); render(); toast('Kategori dipulihkan.'); } });
+      toast('Kategori "' + c.name + '" dipadam.', { undo: () => { undo.pulih(); katalog.selesai(); toast('Kategori dipulihkan.'); } });
     }
   });
   $('saveCategoryBtn').addEventListener('click', () => {
@@ -1293,10 +1528,11 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     const existing = categories.find(c => c.id === editingCategoryId);
     if (existing && parent && categories.some(c => c.parent === existing.id)) { $('categoryStatus').textContent = 'Kategori yang mempunyai subkategori tidak boleh dijadikan subkategori.'; return; }
     if (existing) {
-      existing.name = name; existing.parent = parent; touch(existing);
-      books.forEach(b => { if (b.categoryId === existing.id) b.genre = name; });
-    } else categories.push(touch({ id: newId('cat'), name, parent }));
-    persist(); $('categoryStatus').textContent = 'Kategori berjaya disimpan.'; resetCategoryForm(); render();
+      katalog.simpan('categories', Object.assign(existing, { name, parent }));
+      // Salinan nama kategori pada buku: dikemas kini dengan cap masa supaya tab/peranti lain menerimanya
+      books.filter(b => b.categoryId === existing.id && b.genre !== name).forEach(b => { b.genre = name; touch(b); });
+    } else katalog.simpan('categories', { id: newId('cat'), name, parent });
+    $('categoryStatus').textContent = 'Kategori berjaya disimpan.'; resetCategoryForm(); katalog.selesai();
   });
   $('cancelCategoryBtn').addEventListener('click', () => { resetCategoryForm(); $('categoryStatus').textContent = 'Borang kategori dikosongkan.'; });
 
@@ -1304,43 +1540,9 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   const byNewest = (a, b) => str(b.createdAt).localeCompare(str(a.createdAt));
 
   // ---------- Pengesanan buku berganda ----------
-  function isbnKey(v) {
-    let s = str(v).toUpperCase().replace(/[^0-9X]/g, '');
-    if (/^\d{9}[\dX]$/.test(s)) { // ISBN-10 → ISBN-13 supaya kedua-dua format dianggap sama
-      const core = '978' + s.slice(0, 9); let sum = 0;
-      for (let i = 0; i < 12; i++) sum += Number(core[i]) * (i % 2 ? 3 : 1);
-      s = core + ((10 - (sum % 10)) % 10);
-    }
-    return s.length >= 8 ? s : '';
-  }
-  function textKey(v) { return str(v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('ms-MY').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
-  function findDuplicates(cand, excludeId) {
-    const ik = isbnKey(cand.isbn), tk = textKey(cand.title), ak = textKey(cand.author), out = [];
-    if (!ik && !tk) return out;
-    books.forEach(b => {
-      if (b.id === excludeId) return;
-      let reason = '';
-      if (ik && isbnKey(b.isbn) === ik) reason = 'ISBN sama';
-      else if (tk && textKey(b.title) === tk) {
-        const bk = textKey(b.author);
-        if (ak && bk) reason = ak === bk ? 'tajuk & penulis sama' : '';
-        else reason = 'tajuk sama';
-      }
-      if (reason) out.push({ book: b, reason });
-    });
-    return out;
-  }
-  // Buku yang berkongsi ISBN, atau tajuk + penulis yang sama. Naskhah yang telah disahkan sebagai tambahan (dupOk) tidak dikira.
-  function duplicateIds() {
-    const groups = new Map(), ids = new Set();
-    const add = (k, b) => { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(b); };
-    books.forEach(b => {
-      const ik = isbnKey(b.isbn); if (ik) add('i:' + ik, b);
-      const tk = textKey(b.title); if (tk) add('t:' + tk + '|' + textKey(b.author), b);
-    });
-    groups.forEach(g => { if (g.filter(b => !b.dupOk).length > 1) g.forEach(b => ids.add(b.id)); });
-    return ids;
-  }
+  // Padanan buku: satu peraturan dalam PMCore (sebabSama) untuk borang, Koleksi, imbasan, semakan stok, pukal dan senarai hajat.
+  const findDuplicates = (cand, excludeId) => PMCore.cariSama(cand, books, excludeId);
+  const duplicateIds = () => PMCore.idPendua(books);
   function renderDupWarning() {
     const el = $('dupWarning');
     const d = findDuplicates({ isbn: $('isbn').value, title: $('title').value, author: $('author').value }, $('bookId').value);
@@ -1615,8 +1817,8 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     if (ed) editLoan(ed.dataset.editLoan);
     if (del) {
       const l = loans.find(x => x.id === del.dataset.deleteLoan); if (!l) return;
-      loans = loans.filter(x => x.id !== l.id); deletions.loans[l.id] = tombTime(l); persist(); render();
-      toast('Rekod pinjaman ' + (l.borrower || '') + ' dipadam.', { undo: () => { delete deletions.loans[l.id]; touch(l); loans.push(l); persist(); render(); toast('Rekod pinjaman dipulihkan.'); } });
+      const undo = katalog.buang('loans', l.id); katalog.selesai();
+      toast('Rekod pinjaman ' + (l.borrower || '') + ' dipadam.', { undo: () => { undo.pulih(); katalog.selesai(); toast('Rekod pinjaman dipulihkan.'); } });
     }
   });
   function renderSuggestions() {
@@ -1636,7 +1838,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     const b = books.find(x => x.id === id); if (!b) return;
     showTab('formPanel');
     $('bookId').value = b.id; $('bookCode').value = b.bookCode || '';
-    ['format', 'isbn', 'title', 'publisher', 'author', 'reading', 'price', 'year', 'edition', 'language', 'pages', 'condition', 'series', 'volume', 'seriesTotal'].forEach(k => { $(k).value = b[k] || ''; });
+    Object.entries(PMCore.borangDaripadaBuku(b)).forEach(([el, v]) => { $(el).value = v; });
     $('tags').value = parseTags(b.tags).join(', '); $('tagEntry').value = ''; renderTagChips(); pendingWishId = '';
     $('bookFormTitle').textContent = 'Kemaskini Buku · ' + (b.bookCode || '');
     $('genre').value = b.categoryId || '';
@@ -1653,23 +1855,12 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     $('saveLoanBtn').textContent = 'Kemaskini Rekod Pinjaman'; window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function deleteBook(id) {
-    const idx = books.findIndex(x => x.id === id); if (idx < 0) return;
-    const b = books[idx], related = loans.filter(l => l.bookId === id), t = nowIso();
-    books.splice(idx, 1); loans = loans.filter(l => l.bookId !== id);
-    deletions.books[id] = tombTime(b); related.forEach(l => { deletions.loans[l.id] = tombTime(l); });
-    if (b.coverPath) pendingCoverRemovals.push(b.coverPath);
+    const b = books.find(x => x.id === id); if (!b) return;
+    const undo = katalog.buang('books', id), related = undo.kira('loans');
     if ($('bookId').value === id) resetBook(true);
-    persist(); render();
-    toast(`"${b.title || 'Buku'}" dipadam${related.length ? ' bersama ' + related.length + ' rekod pinjaman' : ''}.`, {
-      undo: () => {
-        const t2 = nowIso();
-        delete deletions.books[id]; touch(b, t2);
-        related.forEach(l => { delete deletions.loans[l.id]; touch(l, t2); });
-        if (b.coverPath) { pendingCoverRemovals = pendingCoverRemovals.filter(p => p !== b.coverPath); b.coverUploaded = ''; }
-        books.push(b); loans.push(...related);
-        if (b.cover) saveCover(b.id, b.cover);
-        persist(); render(); toast('Buku dipulihkan.');
-      }
+    katalog.selesai();
+    toast(`"${b.title || 'Buku'}" dipadam${related ? ' bersama ' + related + ' rekod pinjaman' : ''}.`, {
+      undo: () => { undo.pulih(); katalog.selesai(); toast('Buku dipulihkan.'); }
     });
   }
 
@@ -1695,13 +1886,11 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     .code{font-family:Consolas,"Courier New",monospace;font-weight:700;color:var(--accent);white-space:nowrap}
     @media print{html,body{background:#fff}.screen-actions{display:none!important}.sheet{box-shadow:none;margin:0!important;padding:0!important;width:auto!important;min-height:0!important}}
   `;
-  function openPrintWindow(title, css, body, { barcode = '', note = '' } = {}) {
+  function openPrintWindow(title, css, body, { note = '' } = {}) {
     const popup = window.open('', '_blank', 'width=1100,height=820');
     if (!popup) { toast('Tetingkap cetakan disekat oleh pelayar. Benarkan pop-up untuk laman ini dan cuba lagi.'); return; }
-    const bc = barcode ? `<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script>` : '';
-    const bcInit = barcode ? `try{if(window.JsBarcode)JsBarcode('#barcode',${JSON.stringify(barcode).replace(/</g, '\\u003c')},{format:'CODE128',displayValue:false,margin:0,height:38,width:1.6,lineColor:'#1b2a27'});}catch(e){}` : '';
     popup.document.open();
-    popup.document.write(`<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PRINT_BASE_CSS}${css}</style></head><body><div class="screen-actions"><span>${esc(note)}</span><button onclick="window.print()">Cetak / Simpan PDF</button><button class="ghost" onclick="window.close()">Tutup</button></div>${body}${bc}<script>window.addEventListener('load',()=>{${bcInit}const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r;}))).then(()=>setTimeout(()=>window.print(),400));});<\/script></body></html>`);
+    popup.document.write(`<!doctype html><html lang="ms"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${PRINT_BASE_CSS}${css}</style></head><body><div class="screen-actions"><span>${esc(note)}</span><button onclick="window.print()">Cetak / Simpan PDF</button><button class="ghost" onclick="window.close()">Tutup</button></div>${body}<script>window.addEventListener('load',()=>{const imgs=[...document.images];Promise.all(imgs.map(i=>i.complete?Promise.resolve():new Promise(r=>{i.onload=r;i.onerror=r;}))).then(()=>setTimeout(()=>window.print(),400));});<\/script></body></html>`);
     popup.document.close();
   }
   // Barkod Code 128 (set B) dijana terus sebagai SVG — tidak bergantung pada pustaka luar, berfungsi tanpa internet.
@@ -1877,9 +2066,8 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     const rec = Object.assign({}, old || {}, { id });
     Object.entries(BORROW_MAP).forEach(([el, k]) => { rec[k] = $(el).value.trim(); });
     if (rec.dueDate && rec.borrowDate && rec.dueDate < rec.borrowDate) { toast('Tarikh perlu dipulangkan tidak boleh lebih awal daripada tarikh pinjam.'); return; }
-    touch(rec);
-    if (old) borrowings = borrowings.map(x => (x.id === id ? rec : x)); else borrowings.unshift(rec);
-    persist(); resetBorrow(); render(); toast(old ? 'Rekod dikemaskini.' : 'Rekod buku pinjaman disimpan.');
+    katalog.simpan('borrowings', rec);
+    resetBorrow(); katalog.selesai(); toast(old ? 'Rekod dikemaskini.' : 'Rekod buku pinjaman disimpan.');
   });
   $('resetBorrowBtn').addEventListener('click', resetBorrow);
   function renderBorrowings() {
@@ -1896,32 +2084,31 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     const t = e.target.closest('[data-return-borrow],[data-edit-borrow],[data-delete-borrow]'); if (!t) return;
     const x = borrowings.find(r => r.id === (t.dataset.returnBorrow || t.dataset.editBorrow || t.dataset.deleteBorrow)); if (!x) return;
     if (t.dataset.returnBorrow) {
-      const before = x.returnDate; x.returnDate = todayStr(); touch(x); persist(); render();
-      toast(`"${x.title}" ditanda dipulangkan.`, { undo: () => { x.returnDate = before; touch(x); persist(); render(); } });
+      const before = x.returnDate; x.returnDate = todayStr(); katalog.simpan('borrowings', x); katalog.selesai();
+      toast(`"${x.title}" ditanda dipulangkan.`, { undo: () => { x.returnDate = before; katalog.simpan('borrowings', x); katalog.selesai(); } });
     } else if (t.dataset.editBorrow) {
       Object.entries(BORROW_MAP).forEach(([el, k]) => { $(el).value = x[k] || ''; });
       $('borrowId').value = x.id; $('saveBorrowBtn').textContent = 'Kemaskini'; $('bTitle').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      borrowings = borrowings.filter(r => r.id !== x.id); deletions.borrowings[x.id] = tombTime(x); persist(); render();
-      toast(`Rekod "${x.title}" dipadam.`, { undo: () => { delete deletions.borrowings[x.id]; touch(x); borrowings.push(x); persist(); render(); } });
+      const undo = katalog.buang('borrowings', x.id); katalog.selesai();
+      toast(`Rekod "${x.title}" dipadam.`, { undo: () => { undo.pulih(); katalog.selesai(); } });
     }
   });
 
   // ---------- Senarai hajat ----------
   const WISH_MAP = { wTitle: 'title', wAuthor: 'author', wIsbn: 'isbn', wPrice: 'targetPrice', wShop: 'shop', wNote: 'note' };
   function resetWish() { $('wishForm').reset(); $('wishId').value = ''; $('saveWishBtn').textContent = 'Tambah ke Senarai Hajat'; }
-  function ownedMatch(w) { const k = isbnKey(w.isbn); return books.find(b => (k && isbnKey(b.isbn) === k) || (textKey(w.title) && textKey(b.title) === textKey(w.title) && (!textKey(w.author) || textKey(b.author) === textKey(w.author)))); }
+  const ownedMatch = w => PMCore.dimiliki(w, books);
   $('wishForm').addEventListener('submit', e => {
     e.preventDefault();
     const id = $('wishId').value || newId(''), old = wishlist.find(x => x.id === id);
     const rec = Object.assign({}, old || {}, { id, origin: old?.origin || 'Manual' });
     Object.entries(WISH_MAP).forEach(([el, k]) => { rec[k] = $(el).value.trim(); });
-    rec.title = rec.title.toLocaleUpperCase('ms-MY'); rec.author = formatAuthorName(rec.author);
+    rec.title = formatTajuk(rec.title); rec.author = formatAuthorName(rec.author);
     const owned = ownedMatch(rec);
     if (!old && owned) toast(`Perhatian: "${owned.title}" (${owned.bookCode}) sudah ada dalam koleksi.`, { ms: 8000 });
-    touch(rec);
-    if (old) wishlist = wishlist.map(x => (x.id === id ? rec : x)); else wishlist.unshift(rec);
-    persist(); resetWish(); render(); if (!owned || old) toast(old ? 'Senarai hajat dikemaskini.' : 'Ditambah ke senarai hajat.');
+    katalog.simpan('wishlist', rec);
+    resetWish(); katalog.selesai(); if (!owned || old) toast(old ? 'Senarai hajat dikemaskini.' : 'Ditambah ke senarai hajat.');
   });
   $('resetWishBtn').addEventListener('click', resetWish);
   function renderWishlist() {
@@ -1944,8 +2131,8 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
       Object.entries(WISH_MAP).forEach(([el, k]) => { $(el).value = w[k] || ''; });
       $('wishId').value = w.id; $('saveWishBtn').textContent = 'Kemaskini'; $('wTitle').focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      wishlist = wishlist.filter(r => r.id !== w.id); deletions.wishlist[w.id] = tombTime(w); persist(); render();
-      toast(`"${w.title}" dibuang daripada senarai hajat.`, { undo: () => { delete deletions.wishlist[w.id]; touch(w); wishlist.push(w); persist(); render(); } });
+      const undo = katalog.buang('wishlist', w.id); katalog.selesai();
+      toast(`"${w.title}" dibuang daripada senarai hajat.`, { undo: () => { undo.pulih(); katalog.selesai(); } });
     }
   });
 
@@ -2030,7 +2217,6 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   // ---------- Pengimbas barkod (kamera telefon) ----------
   // Android: pengesan terbina dalam (BarcodeDetector). iPhone & lain-lain: ZXing (dimuat apabila mula-mula diperlukan).
   const ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
-  const normCode = s => str(s).replace(/[\s-]/g, '').toUpperCase();
   let zxingPromise = null;
   function loadZxing() {
     if (window.ZXingBrowser?.BrowserMultiFormatReader) return Promise.resolve();
@@ -2119,10 +2305,10 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
 
   function scanLookup(raw) {
     if (String(raw).includes('PMSB1.')) { applyConnect(raw); return; }
-    const q = normCode(raw), qi = isbnKey(raw), out = $('scanResult');
+    const found = PMCore.cariKod(raw, books), q = found.kod, qi = found.isbn, out = $('scanResult');
     if (!q) { out.innerHTML = '<p class="small">Imbas atau taip ISBN / nombor katalog.</p>'; return; }
-    const matches = books.filter(b => (qi.length >= 10 && isbnKey(b.isbn) === qi) || (b.bookCode && normCode(b.bookCode) === q));
-    const borrowed = qi.length >= 10 ? borrowings.find(x => isbnKey(x.isbn) === qi && !x.returnDate) : null;
+    const matches = books.filter(b => found.ikutKod.includes(b) || found.ikutIsbn.includes(b));
+    const borrowed = qi ? borrowings.find(x => isbnKey(x.isbn) === qi && !x.returnDate) : null;
     if (matches.length) {
       out.innerHTML = `<div class="verdict yes"><h3>SUDAH ADA</h3><p>${matches.length > 1 ? `Anda mempunyai <strong>${matches.length} naskhah</strong> buku ini.` : 'Buku ini sudah ada dalam koleksi anda.'}</p></div>` + matches.map(b => {
         const src = safeImg(b.cover), si = seriesInfo(b), p = numOrBlank(b.price);
@@ -2131,7 +2317,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
       }).join('');
       return;
     }
-    const isIsbn = qi.length >= 10, wish = isIsbn ? wishlist.find(w => isbnKey(w.isbn) === qi) : null;
+    const isIsbn = !!qi, wish = isIsbn ? wishlist.find(w => isbnKey(w.isbn) === qi) : null;
     out.innerHTML = `<div class="verdict no"><h3>BELUM ADA</h3><p>Kod <strong>${esc(raw)}</strong> tidak sepadan dengan mana-mana buku dalam koleksi anda.</p></div>` +
       (borrowed ? `<div class="notice">Anda sedang <strong>meminjam</strong> buku ini daripada ${esc(borrowed.lender)}${borrowed.dueDate ? ' (perlu dipulangkan ' + esc(borrowed.dueDate) + ')' : ''}.</div>` : '') +
       (wish ? `<div class="notice">★ Sudah dalam <strong>senarai hajat</strong>: ${esc(wish.title)}${wish.targetPrice ? ' · sasaran ' + money(wish.targetPrice) : ''}</div>` : '') +
@@ -2143,8 +2329,8 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     if (wish) {
       const code = wish.dataset.scanWish, price = str($('scanWishPrice')?.value).replace(',', '.').trim();
       if (price && Number.isNaN(Number(price))) { toast('Harga tidak sah.'); return; }
-      const rec = touch({ id: newId(''), title: ($('scanWishTitle')?.value.trim() || 'ISBN ' + code).toLocaleUpperCase('ms-MY'), author: '', isbn: code, targetPrice: price, shop: '', note: 'Ditambah dari imbasan', origin: 'Imbasan' });
-      wishlist.unshift(rec); persist(); render(); scanLookup(code); toast('Ditambah ke senarai hajat.');
+      katalog.simpan('wishlist', { id: newId(''), title: formatTajuk($('scanWishTitle')?.value || 'ISBN ' + code), author: '', isbn: code, targetPrice: price, shop: '', note: 'Ditambah dari imbasan', origin: 'Imbasan' });
+      katalog.selesai(); scanLookup(code); toast('Ditambah ke senarai hajat.');
     }
     if (add) { resetBook(true); showTab('formPanel'); $('isbn').value = add.dataset.scanAdd; renderDupWarning(); scheduleDraft('book'); $('title').focus(); }
   });
@@ -2235,20 +2421,20 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   function stockLast(cls, html) { const el = $('stockLast'); el.hidden = false; el.className = 'stock-last ' + cls; el.innerHTML = html; }
   function stockScan(raw) {
     if (!stock) return;
-    const q = normCode(raw), qi = isbnKey(raw);
-    if (!q) return;
     const { expected } = stockScopeBooks();
-    let b = expected.find(x => x.bookCode && normCode(x.bookCode) === q);
+    const found = PMCore.cariKod(raw, expected), q = found.kod, qi = found.isbn;
+    if (!q) return;
+    let b = found.ikutKod[0];
     let dup = false;
-    if (!b && qi.length >= 10) {
-      const copies = expected.filter(x => isbnKey(x.isbn) === qi);
+    if (!b && qi) {
+      const copies = found.ikutIsbn;
       b = copies.find(x => !stock.found[x.id]);
       if (!b && copies.length) { b = copies[0]; dup = true; }
     } else if (b && stock.found[b.id]) dup = true;
     if (b && !dup) { stock.found[b.id] = nowIso(); saveStock(); beep(true); stockLast('ok', `✓ Ditemui: ${esc(b.title)} <span class="code-txt">${esc(b.bookCode)}</span>`); }
-    else if (b) { beep(true); stockLast('dup', `Sudah diimbas sebelum ini: ${esc(b.title)} (${esc(b.bookCode)})${books.filter(x => isbnKey(x.isbn) === qi).length > 1 ? ' — semua naskhah dengan ISBN ini telah ditanda' : ''}`); }
+    else if (b) { beep(true); stockLast('dup', `Sudah diimbas sebelum ini: ${esc(b.title)} (${esc(b.bookCode)})${qi && books.filter(x => isbnKey(x.isbn) === qi).length > 1 ? ' — semua naskhah dengan ISBN ini telah ditanda' : ''}`); }
     else {
-      const outside = books.find(x => (x.bookCode && normCode(x.bookCode) === q) || (qi.length >= 10 && isbnKey(x.isbn) === qi));
+      const all = PMCore.cariKod(raw, books), outside = all.ikutKod[0] || all.ikutIsbn[0];
       beep(false);
       if (outside) stockLast('dup', `Buku ini di luar skop semakan${activeLoan(outside.id) ? ' / sedang dipinjamkan' : ''}: ${esc(outside.title)} (${esc(outside.bookCode)})`);
       else { stock.unknown = stock.unknown || {}; stock.unknown[raw.trim()] = nowIso(); saveStock(); stockLast('bad', `✗ Tidak dikenali: <span class="code-txt">${esc(raw)}</span> — tiada dalam koleksi`); }
@@ -2362,7 +2548,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   });
   $('bulkList').addEventListener('change', e => {
     const it = bulkItem(e.target); if (!it || !e.target.dataset.bF) return;
-    if (e.target.dataset.bF === 'title') it.title = e.target.value = e.target.value.toLocaleUpperCase('ms-MY').trim();
+    if (e.target.dataset.bF === 'title') it.title = e.target.value = formatTajuk(e.target.value);
     if (e.target.dataset.bF === 'author') it.author = e.target.value = formatAuthorName(e.target.value);
     if (e.target.dataset.bF === 'price') { const v = e.target.value.replace(',', '.').trim(); it.price = e.target.value = v && !Number.isNaN(Number(v)) ? v : ''; }
     saveBulk();
@@ -2376,12 +2562,12 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     const code = String(raw || '').trim();
     if (!code || code.includes('PMSB1.')) return;
     const qi = isbnKey(code);
-    if (!(qi.length === 13 && /^97[89]/.test(qi))) {
+    if (!PMCore.isIsbnBuku(code)) {
       const own = books.find(b => b.bookCode && normCode(b.bookCode) === normCode(code));
       beep(false); bulkLast('bad', own ? `Ini nombor katalog buku sedia ada: ${esc(own.title)} (${esc(own.bookCode)})` : `✗ <span class="code-txt">${esc(code)}</span> bukan ISBN buku. ISBN bermula dengan 978 atau 979.`); return;
     }
     if (bulk.items.some(i => i.isbn && isbnKey(i.isbn) === qi)) { beep(true); bulkLast('dup', `Sudah dalam senarai: <span class="code-txt">${esc(code)}</span>`); return; }
-    const owned = books.find(b => isbnKey(b.isbn) === qi), wish = wishlist.find(w => isbnKey(w.isbn) === qi);
+    const owned = PMCore.dimiliki({ isbn: code }, books), wish = wishlist.find(w => isbnKey(w.isbn) === qi);
     const it = { key: newId('q'), isbn: code, title: wish ? wish.title : '', author: wish ? wish.author : '', price: wish ? wish.targetPrice : '', include: !owned, owned: owned ? owned.id : '', wish: wish ? wish.id : '' };
     bulk.items.unshift(it); saveBulk(); renderBulk(); beep(true);
     bulkLast(owned ? 'dup' : 'ok', owned ? `Ditambah, tetapi buku ini <strong>sudah ada</strong> (${esc(owned.bookCode)} · ${esc(owned.title)}). Tandakan jika ini naskhah tambahan.` : `✓ Ditambah: <span class="code-txt">${esc(code)}</span>${wish ? ' · ' + esc(wish.title) + ' (dari senarai hajat)' : ''} · ${bulk.items.length} dalam senarai`);
@@ -2409,30 +2595,30 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     if (!ready.length) return;
     const extra = ready.filter(i => i.owned).length;
     if (!await ask(`Daftar ${ready.length} buku dengan kategori ${categoryLabel(cat)}, format ${$('bulkFormat').value}, sumber ${$('bulkSource').value}?${extra ? `\n${extra} daripadanya ialah naskhah tambahan bagi buku sedia ada.` : ''}${pending ? `\n${pending} buku yang belum lengkap akan kekal dalam senarai.` : ''}`, `Ya, daftar ${ready.length} buku`)) return;
-    const tags = parseTags($('bulkTags').value).join(', '), created = [], removedWish = [];
+    const tags = parseTags($('bulkTags').value).join(', '), created = [], wishIds = new Set(), t = nowIso();
     ready.forEach(it => {
       const price = String(it.price || '').replace(',', '.').trim();
-      const b = touch({
+      const b = katalog.simpan('books', PMCore.bukuKosong({
         id: newId(''), bookCode: nextBookCode(), format: $('bulkFormat').value, categoryId: cat.id, genre: cat.name,
-        isbn: it.isbn, title: it.title.toLocaleUpperCase('ms-MY').trim(), publisher: '', author: formatAuthorName(it.author),
+        isbn: it.isbn, title: formatTajuk(it.title), author: formatAuthorName(it.author),
         reading: $('bulkReading').value || 'Belum dibaca', price: price && !Number.isNaN(Number(price)) ? price : '', source: $('bulkSource').value,
-        purchase: $('bulkSource').value === 'Beli' ? $('bulkPurchase').value.trim() : '', publishPlace: '', year: '', dupOk: it.owned ? '1' : '',
-        tags, edition: '', language: $('bulkLanguage').value, pages: '', condition: $('bulkCondition').value, series: '', volume: '', seriesTotal: '', cover: '', coverHash: ''
-      });
-      books.unshift(b); created.push(b);
-      const qi = isbnKey(b.isbn);
-      wishlist.filter(w => w.id === it.wish || (qi && isbnKey(w.isbn) === qi)).forEach(w => { if (!removedWish.includes(w)) removedWish.push(w); });
+        purchase: $('bulkSource').value === 'Beli' ? $('bulkPurchase').value.trim() : '', dupOk: it.owned ? '1' : '',
+        tags, language: $('bulkLanguage').value, condition: $('bulkCondition').value
+      }), t);
+      created.push(b);
+      // Peraturan padanan yang sama dengan borang tunggal
+      wishlist.forEach(w => { if (w.id === it.wish || PMCore.sebabSama(w, b)) wishIds.add(w.id); });
     });
-    removedWish.forEach(w => { deletions.wishlist[w.id] = tombTime(w); }); wishlist = wishlist.filter(w => !removedWish.includes(w));
+    const removedWish = wishlist.filter(w => wishIds.has(w.id));
+    const undoWish = removedWish.length ? katalog.buang('wishlist', [...wishIds]) : null;
     const doneItems = ready; bulk.items = bulk.items.filter(i => !doneItems.includes(i)); saveBulk();
-    persist(); render(); renderBulk(); bulkCreated = created;
+    katalog.selesai(); renderBulk(); bulkCreated = created;
     const range = created.length > 1 ? `${created[0].bookCode} – ${created[created.length - 1].bookCode}` : created[0].bookCode;
     bulkLast('ok', `✓ ${created.length} buku didaftarkan (${esc(range)})${removedWish.length ? ` · ${removedWish.length} dibuang daripada senarai hajat` : ''}. <button type="button" class="btn secondary small-btn" id="bulkLabelBtn">Cetak label untuk buku ini</button>`);
     toast(`${created.length} buku didaftarkan.`, { undo: () => {
-      const ids = new Set(created.map(b => b.id));
-      books = books.filter(b => !ids.has(b.id)); created.forEach(b => { deletions.books[b.id] = tombTime(b); });
-      removedWish.forEach(w => { delete deletions.wishlist[w.id]; touch(w); wishlist.push(w); });
-      bulk.items = [...doneItems, ...bulk.items]; saveBulk(); persist(); render(); renderBulk(); $('bulkLast').hidden = true; toast('Pendaftaran pukal dibatalkan. Senarai dipulihkan.');
+      katalog.buang('books', created.map(b => b.id));
+      if (undoWish) undoWish.pulih();
+      bulk.items = [...doneItems, ...bulk.items]; saveBulk(); katalog.selesai(); renderBulk(); $('bulkLast').hidden = true; toast('Pendaftaran pukal dibatalkan. Senarai dipulihkan.');
     } });
   });
   $('bulkLast').addEventListener('click', e => { if (e.target.id === 'bulkLabelBtn') openLabelDialog(bulkCreated.map(b => books.find(x => x.id === b.id)).filter(Boolean)); });
@@ -2599,25 +2785,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   $('exportBtn').addEventListener('click', () => downloadJson(exportData(), `sandaran-perpustakaan-mini-${dateTag()}.json`));
 
   async function replaceAllLocal(raw) {
-    const r = normalizePayload(raw, { recomputeHash: true });
-    const t = nowIso(), prev = coverMap();
-    const keep = { wishlist: !r.hasWishlist, borrowings: !r.hasBorrowings }; // fail lama tanpa jenis ini: kekalkan rekod semasa
-    TYPES.forEach(type => {
-      if (keep[type]) { r[type] = list(type); return; }
-      const inc = new Set(r[type].map(x => x.id));
-      list(type).forEach(x => { if (!inc.has(x.id)) deletions[type][x.id] = t; });
-      r[type].forEach(x => { delete deletions[type][x.id]; touch(x, t); });
-    });
-    r.books.forEach(b => {
-      const p = books.find(x => x.id === b.id);
-      if (p && b.cover && p.coverHash === b.coverHash) { b.coverPath = p.coverPath; b.coverUploaded = p.coverUploaded; }
-      else if (b.cover) b.coverUploaded = '';
-    });
-    books.forEach(b => { if (b.coverPath && !r.books.some(x => x.id === b.id)) pendingCoverRemovals.push(b.coverPath); });
-    setLists(r);
-    const name = str(raw.settings?.libraryName || raw.libraryName).trim();
-    if (name) settings = { libraryName: name.slice(0, 90), updatedAt: t };
-    fixIntegrity(); attachCovers(prev);
+    await enqueue(() => mergeInto(raw, { mod: 'ambil-alih', recomputeHash: true }));
     await persist(); resetBook(false); render();
   }
   $('importFile').addEventListener('change', e => {
@@ -2696,7 +2864,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   // ---------- Tetapan nama ----------
   $('saveLibraryNameBtn').addEventListener('click', () => {
     const name = $('libraryName').value.trim().replace(/\s+/g, ' ').slice(0, 90) || DEFAULT_NAME;
-    settings = { libraryName: name, updatedAt: nowIso() };
+    settings = { libraryName: name, updatedAt: laterOf(nowIso(), settings.updatedAt) };
     persist(); applyLibraryName(); $('libraryName').value = name;
     $('libraryNameStatus').textContent = 'Nama perpustakaan disimpan.';
   });
@@ -2771,22 +2939,23 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     cloudMessage('Tetapan disimpan. Seterusnya daftar akaun atau log masuk.'); return true;
   }
   function scheduleCloudPush(delay = 1200) { if (!cloudReady || !cloudUser || !supabaseClient) return; if (!syncRunning) setSyncChip(navigator.onLine ? 'pending' : 'offline', navigator.onLine ? 'Belum disegerakkan' : 'Luar talian · menunggu'); clearTimeout(cloudTimer); cloudTimer = setTimeout(() => syncNow(), delay); }
-  async function readCloud() {
+  // ---------- Port awan: adapter Supabase (produksi). Ujian menggunakan PMCore.portMemori. ----------
+  function supabasePort() {
     if (!cloudUser || !supabaseClient) throw Error('Sila log masuk dahulu.');
-    const { data, error } = await supabaseClient.from('library_sync').select('payload,updated_at').eq('user_id', cloudUser.id).maybeSingle();
-    if (error) throw error; return data;
+    const c = supabaseClient, uid = cloudUser.id, tbl = () => c.from('library_sync'), bucket = () => c.storage.from(COVER_BUCKET);
+    return {
+      uid,
+      async baca() { const { data, error } = await tbl().select('payload,updated_at').eq('user_id', uid).maybeSingle(); if (error) throw error; return data; },
+      // Kemaskini bersyarat: gagal jika peranti lain menulis selepas kita membaca → baca dan gabung semula.
+      async tulisJika(payload, prev) { const { data, error } = await tbl().update({ payload, updated_at: nowIso() }).eq('user_id', uid).eq('updated_at', prev).select('user_id'); if (error) throw error; return Array.isArray(data) && data.length > 0; },
+      // Baris pertama: insert (bukan upsert) supaya dua peranti yang mencipta serentak tidak saling menindih.
+      async cipta(payload) { const { error } = await tbl().insert({ user_id: uid, payload, updated_at: nowIso() }); if (error) { if (error.code === '23505' || /duplicate key|already exists/i.test(error.message || '')) return false; throw error; } return true; },
+      async muatNaikKulit(path, blob, type) { const { error } = await bucket().upload(path, blob, { upsert: true, contentType: type, cacheControl: '3600' }); return error || null; },
+      muatTurunKulit(path) { return bucket().download(path); },
+      async buangKulit(paths) { const { error } = await bucket().remove(paths); return error || null; }
+    };
   }
-  async function writeCloud(payload, remote) {
-    const ts = nowIso();
-    if (remote && remote.updated_at) {
-      // Kemaskini bersyarat: gagal jika peranti lain menulis selepas kita membaca → gabung semula.
-      const { data, error } = await supabaseClient.from('library_sync').update({ payload, updated_at: ts }).eq('user_id', cloudUser.id).eq('updated_at', remote.updated_at).select('user_id');
-      if (error) throw error;
-      return Array.isArray(data) && data.length > 0;
-    }
-    const { error } = await supabaseClient.from('library_sync').upsert({ user_id: cloudUser.id, payload, updated_at: ts }, { onConflict: 'user_id' });
-    if (error) throw error; return true;
-  }
+  const readCloud = () => supabasePort().baca();
   function dataUrlToBlob(d) {
     const m = d.match(/^data:(image\/[a-z]+);base64,(.*)$/), type = m[1], bin = atob(m[2]), u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -2794,39 +2963,34 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
   }
   function blobToDataUrl(blob) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(blob); }); }
   const extType = p => ({ png: 'image/png', webp: 'image/webp', gif: 'image/gif' }[str(p).split('.').pop()] || 'image/jpeg');
-  async function uploadCovers() {
+  async function uploadCovers(port) {
     if (storageBroken) return;
-    for (const b of books.filter(x => x.cover && !(x.coverPath && x.coverUploaded === x.coverHash))) {
-      const { blob, type, ext } = dataUrlToBlob(b.cover), path = `${cloudUser.id}/${b.id}.${ext}`;
-      const { error } = await supabaseClient.storage.from(COVER_BUCKET).upload(path, blob, { upsert: true, contentType: type, cacheControl: '3600' });
+    const todo = books.filter(x => x.cover && !(x.coverPath && x.coverUploaded === x.coverHash)).map(b => ({ id: b.id, cover: b.cover, hash: b.coverHash }));
+    for (const it of todo) {
+      const { blob, type, ext } = dataUrlToBlob(it.cover), path = `${port.uid}/${it.id}.${ext}`;
+      const error = await port.muatNaikKulit(path, blob, type);
       if (error) { storageBroken = true; storageError = error.message || 'ralat storan'; return; }
-      b.coverPath = path; b.coverUploaded = b.coverHash;
+      // Katalog mungkin telah digabung semula semasa muat naik: kemas kini rekod semasa mengikut ID, dengan cap masa baharu
+      const cur = books.find(x => x.id === it.id);
+      if (cur && cur.coverHash === it.hash) { cur.coverPath = path; cur.coverUploaded = it.hash; touch(cur); }
     }
-  }
-  function buildPayload() {
-    return {
-      version: 3, updatedAt: nowIso(), loans, categories, wishlist, borrowings, deletions, settings,
-      books: books.map(b => {
-        const o = { ...b }; delete o.cover;
-        if (b.cover && !(b.coverPath && b.coverUploaded === b.coverHash)) { o.cover = b.cover; o.coverPath = ''; o.coverUploaded = ''; } // Storage belum sedia: hantar imej mampat bersama rekod
-        if (!b.cover && !b.coverPath) o.coverHash = '';
-        return o;
-      })
-    };
   }
   async function removePendingCovers() {
     if (!pendingCoverRemovals.length || storageBroken || !cloudUser) return;
-    const live = new Set(books.map(b => b.coverPath).filter(Boolean));
-    const paths = pendingCoverRemovals.filter(p => !live.has(p) && p.startsWith(cloudUser.id + '/'));
-    if (paths.length) { const { error } = await supabaseClient.storage.from(COVER_BUCKET).remove(paths); if (error) return; }
-    pendingCoverRemovals = []; persist({ sync: false });
+    const port = supabasePort(), live = new Set(books.map(b => b.coverPath).filter(Boolean)), snap = [...pendingCoverRemovals];
+    const paths = snap.filter(p => !live.has(p) && p.startsWith(port.uid + '/'));
+    if (paths.length && await port.buangKulit(paths)) return;
+    // Hanya buang entri yang telah diproses; buku yang dipadam semasa permintaan ini dikekalkan untuk pusingan seterusnya
+    pendingCoverRemovals = pendingCoverRemovals.filter(p => !snap.includes(p));
+    persist({ sync: false });
   }
   async function downloadMissingCovers() {
     if (downloading || !cloudUser || !supabaseClient) return;
     downloading = true; let n = 0;
     try {
+      const port = supabasePort();
       for (const b of books.filter(x => !x.cover && x.coverPath && x.coverHash)) {
-        const { data, error } = await supabaseClient.storage.from(COVER_BUCKET).download(b.coverPath);
+        const { data, error } = await port.muatTurunKulit(b.coverPath);
         if (error || !data) continue;
         const blob = /^image\//.test(data.type) ? data : new Blob([data], { type: extType(b.coverPath) });
         const url = safeImg(await blobToDataUrl(blob));
@@ -2841,14 +3005,16 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     if (!cloudReady) { if (!silent) await bootstrapCloud(); return false; }
     if (syncRunning) { syncQueued = true; return false; }
     syncRunning = true; clearTimeout(cloudTimer); setSyncChip('syncing', 'Menyegerak…');
+    let retryLater = false;
     try {
-      let ok = false; const notes = [];
-      for (let attempt = 1; attempt <= 4 && !ok; attempt++) {
-        const remote = await readCloud();
-        notes.push(...mergeRemote(remote && remote.payload));
-        await uploadCovers();
-        ok = await writeCloud(buildPayload(), attempt < 4 ? remote : null);
-      }
+      const port = supabasePort();
+      // Baca → gabung (dalam rantai simpanan, sama seperti gabungan dari tab lain) → muat naik kulit → tulis bersyarat
+      const { nota: notes } = await PMCore.segerak({
+        port,
+        gabung: payload => enqueue(async () => (await mergeInto(payload, { seri: 'masuk' })).nota),
+        sebelumTulis: () => uploadCovers(port),
+        bina: () => PMCore.binaPayload(currentCatalog())
+      });
       await persist({ sync: false });
       lsSet(LS.CLOUD_LINKED, cloudUser.id); lastSyncAt = Date.now();
       render();
@@ -2860,22 +3026,18 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
       if (notes.length) toast('ID buku berganda dibetulkan: ' + notes.join('; '), { ms: 12000 });
       return true;
     } catch (e) {
+      if (e.konflik) { retryLater = true; setSyncChip('pending', 'Menunggu giliran'); cloudMessage('Penyegerakan ditangguhkan: ' + e.message + '. Data kekal pada peranti ini.'); return false; }
       setSyncChip(navigator.onLine ? 'error' : 'offline', navigator.onLine ? 'Sync gagal' : 'Luar talian');
       cloudMessage('Penyegerakan gagal: ' + friendlyAuthError(e) + '. Data kekal pada peranti ini dan akan dicuba semula. Semak polisi akses/RLS jadual library_sync jika berulang.');
       return false;
     } finally {
       syncRunning = false;
-      if (syncQueued) { syncQueued = false; scheduleCloudPush(300); }
+      if (syncQueued || retryLater) { syncQueued = false; scheduleCloudPush(retryLater ? 6000 : 300); }
     }
   }
   async function replaceWithCloud(rp) {
     await createBackup('Sebelum diganti dengan data awan');
-    const r = normalizePayload(rp), prev = coverMap();
-    if (!r.hasWishlist) r.wishlist = wishlist;
-    if (!r.hasBorrowings) r.borrowings = borrowings;
-    setLists(r); deletions = r.deletions;
-    if (r.settings) settings = r.settings;
-    fixIntegrity(); attachCovers(prev);
+    await enqueue(() => mergeInto(rp, { mod: 'terima' }));
     await persist({ sync: false });
     cloudReady = true; lsSet(LS.CLOUD_LINKED, cloudUser.id);
     resetBook(false); render();
@@ -2892,7 +3054,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
       const remote = await readCloud();
       const linked = lsGet(LS.CLOUD_LINKED, null) === cloudUser.id;
       const localCount = books.length + loans.length;
-      const rp = remote ? normalizePayload(remote.payload) : null;
+      const rp = remote ? PMCore.normalisasi(remote.payload) : null;
       const remoteCount = rp ? rp.books.length + rp.loans.length : 0;
       if (linked || localCount === 0) { cloudReady = true; bootstrapRunning = false; await syncNow(); return; }
       if (remoteCount === 0) {
@@ -2925,8 +3087,10 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     try {
       if (!cloudUser || !supabaseClient) throw Error('Sila log masuk dahulu.');
       if (!await ask(`Jadikan data peranti ini (${books.length} buku, ${loans.length} pinjaman) sebagai data utama?\nRekod di awan yang tiada pada peranti ini akan dipadam daripada awan dan peranti lain.`, 'Ya, ganti data awan')) return;
-      const remote = await readCloud(), t = nowIso();
-      if (remote) { const r = normalizePayload(remote.payload); TYPES.forEach(type => { const local = new Set(list(type).map(x => x.id)); r[type].forEach(x => { if (!local.has(x.id)) deletions[type][x.id] = t; }); }); }
+      const remote = await readCloud(), r = remote ? PMCore.normalisasi(remote.payload) : null;
+      // Cap masa mesti melepasi semua versi di awan (walaupun jam peranti lain lebih cepat), supaya data peranti ini benar-benar menang
+      const t = r ? TYPES.reduce((m, ty) => r[ty].reduce((mm, x) => laterOf(mm, x.updatedAt), m), laterOf(nowIso(), r.settings && r.settings.updatedAt)) : nowIso();
+      if (r) { TYPES.forEach(type => { const local = new Set(list(type).map(x => x.id)); r[type].forEach(x => { if (!local.has(x.id)) deletions[type][x.id] = tombTime(x, t); }); }); }
       TYPES.forEach(type => list(type).forEach(x => touch(x, t)));
       settings = { ...settings, updatedAt: t };
       await persist({ sync: false });
@@ -3021,16 +3185,12 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
       if (lb || ll || lcats) { data = { books: arr(lb), loans: arr(ll), categories: Array.isArray(lcats) ? lcats : null }; migrated = true; }
       else data = {};
     }
-    const r = normalizePayload(data);
-    setLists(r); deletions = r.deletions;
-    if (r.settings) settings = r.settings;
-    pendingCoverRemovals = arr(data.pendingCoverRemovals).filter(x => typeof x === 'string');
+    applyCatalog(PMCore.gabungKatalog(null, data, { mod: 'terima' }).katalog);
     if (!migrated) {
       const covers = new Map(await store.entries('covers'));
       books.forEach(b => { const c = safeImg(covers.get(b.id)); if (c) b.cover = c; });
       const ids = new Set(books.map(b => b.id));
       for (const k of covers.keys()) if (!ids.has(k)) store.del('covers', k).catch(() => {});
-      fixIntegrity();
       await persist({ sync: false });
       return;
     }
