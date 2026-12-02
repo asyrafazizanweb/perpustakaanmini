@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#193f3b">
-<meta name="app-version" content="16">
+<meta name="app-version" content="17">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Perpustakaan Mini Muhammad Asyraf Azizan</title>
@@ -451,6 +451,13 @@ details.more-fields fieldset.group{background:var(--paper)}
 .filled-flash{animation:fillFlash 1.4s var(--ease)}
 @keyframes fillFlash{0%{background:var(--accent-soft)}100%{background:var(--input)}}
 
+/* Status ping automatik Supabase */
+.keepalive-line{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:13px;line-height:1.45}
+.keepalive-line[hidden]{display:none}
+.keepalive-line i{flex-shrink:0;width:10px;height:10px;border-radius:50%;margin-top:4px;background:var(--st-grey)}
+.keepalive-line.ok i{background:var(--st-green)}.keepalive-line.warn i{background:var(--st-amber)}.keepalive-line.bad i{background:var(--danger-ink)}
+.keepalive-line.bad{background:var(--danger-bg)}.keepalive-line.warn{background:var(--warn-bg)}
+.keepalive-line .small{display:block}
 /* Tetapan: pilihan tema */
 .swatches{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .swatch{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:99px;padding:5px 12px 5px 5px;background:var(--paper);color:var(--ink);font:inherit;font-weight:650;font-size:13px;cursor:pointer}
@@ -849,6 +856,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
       <p class="small">Penyegerakan kini digabungkan <strong>per rekod</strong>: setiap buku, pinjaman dan kategori mempunyai masa kemaskini sendiri, jadi perubahan berbeza dari telefon dan komputer akan digabungkan. Hanya jika rekod yang <em>sama</em> diubah pada dua peranti, versi yang paling baharu akan dikekalkan. Rekod yang dipadam turut dipadam pada peranti lain. Kali pertama peranti ini disambungkan dan kedua-dua tempat ada data, anda akan diminta memilih sama ada mahu menggabungkan data atau menggunakan data awan.</p>
       <div class="actions"><button class="btn" id="syncNowBtn" type="button">Segerakkan sekarang</button><button class="btn secondary" id="pullCloudBtn" type="button">Ganti data peranti ini dengan data awan</button><button class="btn secondary" id="pushCloudBtn" type="button">Ganti data awan dengan data peranti ini</button></div>
       <p class="small" style="margin-top:12px">Perubahan dihantar secara automatik kira-kira 1.2 saat selepas simpan, dan data awan disemak semula apabila anda kembali ke tab ini atau setiap 2 minit. Dua butang "Ganti" hanya untuk kes khas; sandaran tempatan dibuat secara automatik sebelum data peranti ini diganti.</p>
+      <div class="keepalive-line" id="keepaliveStatus" role="status" hidden></div>
     </div>
     <div class="dash-card">
       <h3>Storan peranti dan sandaran</h3>
@@ -1490,7 +1498,7 @@ window.PMCore = (() => {
     if (id !== 'collectionPanel' && selecting) setSelecting(false);
     document.body.classList.toggle('on-form', id === 'formPanel');
     saveUi({ tab: id });
-    if (id === 'syncPanel') { refreshStorageInfo(); renderBackups(); }
+    if (id === 'syncPanel') { refreshStorageInfo(); renderBackups(); refreshKeepalive().catch(() => {}); }
     if (window.matchMedia('(max-width:760px)').matches) window.scrollTo({ top: 0 });
   }
   tabs.forEach((b, i) => {
@@ -3566,6 +3574,32 @@ window.PMCore = (() => {
     } catch (e) { console.warn(e); }
     finally { downloading = false; if (n) render(); }
   }
+  // ---------- Status ping automatik (GitHub Actions → fungsi keepalive di Supabase) ----------
+  let keepaliveCheckedAt = 0;
+  function showKeepalive(cls, html) { const el = $('keepaliveStatus'); el.className = 'keepalive-line' + (cls ? ' ' + cls : ''); el.innerHTML = '<i aria-hidden="true"></i><div>' + html + '</div>'; el.hidden = false; }
+  async function refreshKeepalive({ force = false } = {}) {
+    if (!cloudUser || !supabaseClient || typeof supabaseClient.rpc !== 'function') { $('keepaliveStatus').hidden = true; return; }
+    if (!force && Date.now() - keepaliveCheckedAt < 5 * 60000) return;
+    keepaliveCheckedAt = Date.now();
+    try {
+      const { data, error } = await supabaseClient.rpc('keepalive_status');
+      if (error) {
+        const missing = /PGRST202|42883|keepalive_status|could not find|does not exist/i.test(str(error.code) + ' ' + str(error.message));
+        showKeepalive('', missing ? '<strong>Ping automatik belum dipasang.</strong><span class="small">Jalankan fail supabase_keepalive.sql dalam Supabase SQL Editor dan tambah aliran kerja GitHub Actions, supaya projek Supabase (pelan Free) tidak dijeda apabila sistem lama tidak dibuka.</span>' : '<strong>Status ping tidak dapat dibaca.</strong><span class="small">' + esc(friendlyAuthError(error)) + '</span>');
+        return;
+      }
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row || !row.last_ping) { showKeepalive('warn', '<strong>Ping automatik dipasang tetapi belum pernah berjalan.</strong><span class="small">Di GitHub, buka Actions → Ping Supabase → Run workflow untuk ujian pertama.</span>'); return; }
+      const t = new Date(row.last_ping), days = (Date.now() - t.getTime()) / 864e5;
+      const when = t.toLocaleString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+      const ago = days < 1 && t.toDateString() === new Date().toDateString() ? 'hari ini' : days < 2 ? 'semalam' : Math.floor(days) + ' hari lalu';
+      const src = row.source ? ' · ' + esc(row.source) : '';
+      if (days <= 4) showKeepalive('ok', `<strong>Ping automatik terakhir: ${esc(when)} (${ago})</strong><span class="small">Projek Supabase dijaga aktif setiap 3 hari${src}.</span>`);
+      else if (days <= 6) showKeepalive('warn', `<strong>Ping automatik lewat: kali terakhir ${esc(when)} (${ago})</strong><span class="small">Ping sepatutnya berjalan setiap 3 hari. Semak tab Actions di GitHub — jadual mungkin dihentikan atau rahsia SUPABASE_URL / SUPABASE_KEY berubah${src}.</span>`);
+      else showKeepalive('bad', `<strong>Ping automatik terhenti: kali terakhir ${esc(when)} (${ago})</strong><span class="small">Projek Supabase pelan Free dijeda selepas kira-kira 7 hari tanpa aktiviti. Aktifkan semula aliran kerja "Ping Supabase" di GitHub${src}.</span>`);
+    } catch (e) { showKeepalive('', '<strong>Status ping tidak dapat disemak.</strong><span class="small">' + esc(navigator.onLine ? (e.message || String(e)) : 'Tiada internet.') + '</span>'); }
+  }
+
   async function syncNow({ silent = true } = {}) {
     if (!cloudUser || !supabaseClient) { if (!silent) cloudMessage('Sila log masuk dahulu.'); return false; }
     if (!cloudReady) { if (!silent) await bootstrapCloud(); return false; }
@@ -3588,6 +3622,7 @@ window.PMCore = (() => {
       downloadMissingCovers();
       let msg = 'Disegerakkan · ' + new Date().toLocaleTimeString('ms-MY') + ` · ${books.length} buku, ${loans.length} pinjaman. Penyegerakan automatik aktif.`;
       if (storageBroken) msg += ` Gambar kulit dihantar bersama rekod kerana Supabase Storage belum sedia (${storageError}). Lihat "Persediaan Supabase Storage" di atas.`;
+      refreshKeepalive().catch(() => {});
       cloudMessage(msg); setSyncChip('ok', 'Disegerakkan ' + new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }));
       if (notes.length) toast('ID buku berganda dibetulkan: ' + notes.join('; '), { ms: 12000 });
       return true;
@@ -3721,7 +3756,7 @@ window.PMCore = (() => {
         bootstrapCloud();
       } catch (e) { cloudMessage('Log masuk gagal: ' + friendlyAuthError(e)); }
     });
-    $('logoutCloudBtn').addEventListener('click', async () => { try { if (supabaseClient) await supabaseClient.auth.signOut(); cloudUser = null; cloudReady = false; setSyncChip('local', 'Tempatan sahaja'); cloudMessage('Log keluar. Rekod tempatan masih tersedia.'); } catch (e) { cloudMessage('Gagal log keluar: ' + e.message); } });
+    $('logoutCloudBtn').addEventListener('click', async () => { try { if (supabaseClient) await supabaseClient.auth.signOut(); cloudUser = null; cloudReady = false; $('keepaliveStatus').hidden = true; keepaliveCheckedAt = 0; setSyncChip('local', 'Tempatan sahaja'); cloudMessage('Log keluar. Rekod tempatan masih tersedia.'); } catch (e) { cloudMessage('Gagal log keluar: ' + e.message); } });
     $('pullCloudBtn').addEventListener('click', pullReplace);
     $('pushCloudBtn').addEventListener('click', pushReplace);
     $('syncNowBtn').addEventListener('click', () => syncNow({ silent: false }));
