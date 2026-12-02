@@ -1,0 +1,55 @@
+# Ping Supabase setiap 3 hari supaya projek pelan Free tidak dijeda
+# (Supabase menjeda projek Free yang tiada aktiviti pangkalan data selama 7 hari).
+# Rahsia diperlukan (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL  contoh: https://abcdefghijklmno.supabase.co
+#   SUPABASE_KEY  kunci publishable (sb_publishable_...) atau kunci anon lama
+name: Ping Supabase
+
+on:
+  schedule:
+    - cron: '17 1 */3 * *'   # setiap 3 hari, 01:17 UTC (9:17 pagi waktu Malaysia)
+  workflow_dispatch:          # butang "Run workflow" untuk ujian manual
+
+permissions:
+  actions: write              # untuk langkah "kekalkan jadual aktif"
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+        run: |
+          set -u
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_KEY:-}" ]; then
+            echo "::error::Rahsia SUPABASE_URL atau SUPABASE_KEY belum ditetapkan."
+            exit 1
+          fi
+          URL="${SUPABASE_URL%/}/rest/v1/rpc/keepalive"
+          for i in 1 2 3 4 5; do
+            code=$(curl -sS -o resp.txt -w '%{http_code}' --max-time 30 -X POST "$URL" \
+              -H "apikey: $SUPABASE_KEY" \
+              -H "Authorization: Bearer $SUPABASE_KEY" \
+              -H "Content-Type: application/json" \
+              -d '{"p_source":"github-actions"}') || code=000
+            if [ "$code" = "200" ]; then
+              echo "Ping berjaya. Masa ping terakhir di Supabase: $(cat resp.txt)"
+              exit 0
+            fi
+            echo "Cubaan $i gagal (HTTP $code): $(cat resp.txt 2>/dev/null)"
+            sleep $((i * 20))
+          done
+          echo "::error::Ping Supabase gagal selepas 5 cubaan. Jika projek sudah dijeda, buka Supabase Dashboard dan tekan 'Resume project'."
+          exit 1
+
+      # GitHub menghentikan jadual (schedule) secara automatik jika repositori tiada aktiviti
+      # selama 60 hari. Mengaktifkan semula aliran kerja melalui API menetapkan semula pemasa itu.
+      - name: Kekalkan jadual aktif
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-keepalive.yml/enable" && echo "Jadual kekal aktif."
