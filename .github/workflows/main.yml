@@ -1,8 +1,11 @@
 # Ping Supabase setiap 3 hari supaya projek pelan Free tidak dijeda
 # (Supabase menjeda projek Free yang tiada aktiviti pangkalan data selama 7 hari).
-# Rahsia diperlukan (Settings → Secrets and variables → Actions):
+#
+# Tetapan diperlukan di GitHub: Settings → Secrets and variables → Actions
+#   tab "Secrets" → New repository secret   (atau tab "Variables" → New repository variable)
 #   SUPABASE_URL  contoh: https://abcdefghijklmno.supabase.co
 #   SUPABASE_KEY  kunci publishable (sb_publishable_...) atau kunci anon lama
+# Nama mesti sama tepat (huruf besar). Jangan letak di "Environments" atau "Dependabot".
 name: Ping Supabase
 
 on:
@@ -21,15 +24,28 @@ jobs:
     steps:
       - name: Ping Supabase
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          # Diterima sebagai Secret atau Variable; SUPABASE_ANON_KEY juga diterima sebagai nama lama
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || secrets.SUPABASE_ANON_KEY || vars.SUPABASE_KEY }}
         run: |
           set -u
-          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_KEY:-}" ]; then
-            echo "::error::Rahsia SUPABASE_URL atau SUPABASE_KEY belum ditetapkan."
+          # Buang ruang/baris baharu yang terbawa semasa menampal
+          SUPABASE_URL=$(printf '%s' "${SUPABASE_URL:-}" | tr -d '[:space:]')
+          SUPABASE_KEY=$(printf '%s' "${SUPABASE_KEY:-}" | tr -d '[:space:]')
+          missing=""
+          [ -z "$SUPABASE_URL" ] && missing="$missing SUPABASE_URL"
+          [ -z "$SUPABASE_KEY" ] && missing="$missing SUPABASE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Belum ditetapkan:$missing. Tambah di Settings → Secrets and variables → Actions → tab Secrets → New repository secret (nama mesti sama tepat, bukan di Environments/Dependabot)."
             exit 1
           fi
-          URL="${SUPABASE_URL%/}/rest/v1/rpc/keepalive"
+          # Terima URL yang ditampal bersama /rest/v1 atau garis miring di hujung
+          BASE="${SUPABASE_URL%/}"; BASE="${BASE%/rest/v1}"
+          case "$BASE" in
+            https://*) ;;
+            *) echo "::error::SUPABASE_URL mesti bermula dengan https:// (contoh: https://abcdefghijklmno.supabase.co)."; exit 1 ;;
+          esac
+          URL="$BASE/rest/v1/rpc/keepalive"
           for i in 1 2 3 4 5; do
             code=$(curl -sS -o resp.txt -w '%{http_code}' --max-time 30 -X POST "$URL" \
               -H "apikey: $SUPABASE_KEY" \
@@ -40,7 +56,12 @@ jobs:
               echo "Ping berjaya. Masa ping terakhir di Supabase: $(cat resp.txt)"
               exit 0
             fi
-            echo "Cubaan $i gagal (HTTP $code): $(cat resp.txt 2>/dev/null)"
+            body=$(cat resp.txt 2>/dev/null)
+            echo "Cubaan $i gagal (HTTP $code): $body"
+            case "$code" in
+              401|403) echo "::error::Kunci ditolak (HTTP $code). Semak SUPABASE_KEY: guna kunci publishable/anon projek yang sama dengan SUPABASE_URL."; exit 1 ;;
+              404) echo "::error::Fungsi keepalive tidak ditemui (HTTP 404). Jalankan fail supabase_keepalive.sql dalam Supabase SQL Editor, dan pastikan SUPABASE_URL ialah projek yang betul."; exit 1 ;;
+            esac
             sleep $((i * 20))
           done
           echo "::error::Ping Supabase gagal selepas 5 cubaan. Jika projek sudah dijeda, buka Supabase Dashboard dan tekan 'Resume project'."
@@ -48,8 +69,15 @@ jobs:
 
       # GitHub menghentikan jadual (schedule) secara automatik jika repositori tiada aktiviti
       # selama 60 hari. Mengaktifkan semula aliran kerja melalui API menetapkan semula pemasa itu.
+      # Langkah bantuan sahaja: kegagalannya tidak menggagalkan ping.
       - name: Kekalkan jadual aktif
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/supabase-keepalive.yml/enable" && echo "Jadual kekal aktif."
+        run: |
+          # Guna ID aliran kerja daripada larian ini, supaya nama fail tidak penting
+          wid=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}" --jq .workflow_id)
+          gh api -X PUT "repos/${{ github.repository }}/actions/workflows/$wid/enable" --silent \
+            && echo "Jadual kekal aktif (aliran kerja $wid)." \
+            || echo "::warning::Tidak dapat menetapkan semula pemasa 60 hari. Ini tidak menjejaskan ping; jika GitHub menghentikan jadual nanti, aktifkan semula di tab Actions."
