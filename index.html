@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#193f3b">
-<meta name="app-version" content="18">
+<meta name="app-version" content="20">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Perpustakaan Mini Muhammad Asyraf Azizan</title>
@@ -240,7 +240,7 @@ dialog.label-dialog{max-width:520px}
 .bulk-inputs{display:grid;grid-template-columns:2fr 1.5fr .8fr;gap:6px;margin-top:6px}.bulk-inputs input{min-height:38px;padding:7px 9px}
 @media(max-width:600px){.bulk-inputs{grid-template-columns:1fr 1fr}.bulk-inputs input[data-b-f=title]{grid-column:1/-1}}
 .update-banner{position:fixed;right:20px;bottom:20px;z-index:55;display:flex;gap:12px;align-items:center;max-width:min(520px,calc(100% - 24px));background:var(--paper);color:var(--ink);border:1px solid var(--accent);border-left:5px solid var(--accent);border-radius:12px;padding:12px 14px;box-shadow:0 12px 34px var(--shadow)}
-.update-banner[hidden]{display:none}.ub-icon{font-size:22px}.ub-text{flex:1;min-width:0}.ub-text strong{display:block}.ub-actions{display:flex;gap:6px;flex-wrap:wrap}
+.update-banner[hidden]{display:none}.ub-icon{display:grid;place-items:center}.ub-icon .ic{width:22px;height:22px}.ub-text{flex:1;min-width:0}.ub-text strong{display:block}.ub-actions{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:760px){.update-banner{left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));flex-wrap:wrap}.ub-actions{width:100%}.ub-actions .btn{flex:1}}
 @media print{.update-banner{display:none!important}}
 /* Responsif */
@@ -589,7 +589,7 @@ header h1{font-size:clamp(20px,2.3vw,29px)}
 
 /* Pengesahan sebaris */
 .field-error{display:block;color:var(--danger-ink);font-size:12.5px;font-weight:600;margin-top:4px}
-.field-error:before{content:"⚠ "}
+.field-error:before{content:"";display:inline-block;width:13px;height:13px;margin-right:5px;vertical-align:-2px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'/%3E%3Cpath d='M12 9v4M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat}
 [aria-invalid="true"]{border-color:var(--danger-ink)!important;box-shadow:0 0 0 3px var(--danger-bg)!important}
 
 /* Penyumbang buku */
@@ -631,7 +631,7 @@ details.info[open]>summary{margin-bottom:4px}
 .wizard li.current{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 .wizard li.current .ws-num{background:var(--accent);color:var(--accent-ink)}
 .wizard li.done .ws-num{background:var(--st-green);color:#fff;font-size:0}
-.wizard li.done .ws-num:after{content:"✓";font-size:14px}
+.wizard li.done .ws-num:after{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
 .account-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px;background:var(--soft)}
 .account-bar[hidden]{display:none}
 .account-bar .dot{width:9px;height:9px;border-radius:50%;background:var(--st-green)}
@@ -652,7 +652,7 @@ details.setup-details>.dash-card{background:var(--paper)}
 .onboard-steps li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:10px}
 .onboard-steps li.done{opacity:.65}
 .onboard-steps li .ws-num{width:24px;height:24px;font-size:12px}
-.onboard-steps li.done .ws-num{background:var(--st-green);color:#fff;font-size:0}.onboard-steps li.done .ws-num:after{content:"✓";font-size:13px}
+.onboard-steps li.done .ws-num{background:var(--st-green);color:#fff;font-size:0}.onboard-steps li.done .ws-num:after{content:"";width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/contain no-repeat}
 .onboard-steps strong{display:block;font-size:13.5px}.onboard-steps .linklike{font-size:12.5px}
 
 /* Tindakan baris seragam */
@@ -691,6 +691,41 @@ details.setup-details>.dash-card{background:var(--paper)}
  .form-drawer{padding:4px 12px 12px}
 }
 @media print{.side-nav,.global-search,.add-split,.page-actions,.settings-nav,.wizard,.account-bar,.onboard{display:none!important}.app-layout{display:block}body{zoom:1}}
+/* ===================== Fasa 19: ikon (ganti emoji) & tajuk penulisan ===================== */
+.ic{width:1.1em;height:1.1em;vertical-align:-.18em;flex-shrink:0;display:inline-block}
+.btn>.ic{width:17px;height:17px;margin-right:6px}
+.notice-close .ic{width:18px;height:18px;vertical-align:middle}
+.small-btn>.ic{width:15px;height:15px;margin-right:5px}
+.nav-help .ic{width:15px;height:15px;margin-right:4px;vertical-align:-3px}
+#accessNotice .ic{width:17px;height:17px;vertical-align:-3px;margin-right:4px;color:var(--warn-ink)}
+#tableViewBtn .ic,#galleryViewBtn .ic,#shelfViewBtn .ic{width:15px;height:15px}
+.sel-mark .ic{width:13px;height:13px}
+.st-line{display:inline-flex;align-items:flex-start;gap:6px}.st-line>.ic{margin-top:2px}
+.stock-last .ic,.scan-msg .ic,.isbn-status .ic,.save-hint .ic,.key-hint .ic{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+.dup-warning strong .ic{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+.hero-count-line .ic{width:16px;height:16px;vertical-align:-3px;margin-right:4px;color:#ffd27a}
+.notice .ic-lead{width:16px;height:16px;vertical-align:-3px;margin-right:5px;color:var(--accent)}
+.c-work{grid-column:1/3;display:none}
+.contrib-field.multi .c-work{display:block}
+.contrib-row .c-work{margin-top:-2px}
+.contrib-row+.contrib-row{border-top:1px dashed var(--line2);padding-top:8px}
+.contrib-field.multi .contrib-first{padding-bottom:0}
+.toc{margin:0;padding:0;list-style:none;counter-reset:toc}
+.toc li{counter-increment:toc;display:grid;grid-template-columns:26px 1fr;gap:2px 6px;padding:7px 0;border-bottom:1px solid var(--line2)}
+.toc li:before{content:counter(toc) ".";color:var(--muted);font-variant-numeric:tabular-nums}
+.toc .toc-w{font-weight:650}.toc .toc-a{grid-column:2;color:var(--muted);font-size:13px}
+/* ===================== Fasa 20: pulihkan gambar kulit ===================== */
+dialog.cr-dialog{max-width:620px}
+.cr-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.cr-list{max-height:min(55vh,460px);overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
+.cr-item{display:grid;grid-template-columns:22px 44px 1fr;gap:10px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer}
+.cr-item:hover{background:var(--soft)}
+.cr-item img{width:44px;height:64px;object-fit:cover;border-radius:4px;box-shadow:0 1px 3px #0003}
+.cr-item strong{display:block;font-size:14px;line-height:1.25}.cr-item small{color:var(--muted);font-size:12px}
+.cr-src{display:inline-block;margin-top:3px;font-size:11px;font-weight:700;color:var(--accent-soft-ink);background:var(--accent-soft);border-radius:99px;padding:1px 8px}
+.cr-missing{margin-top:10px}
+.cr-missing summary{cursor:pointer;color:var(--muted);font-size:13px}
+.cr-missing ul{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--muted);max-height:150px;overflow:auto}
 </style>
 <script>
 /* Tema & kunci digunakan sebelum halaman dilukis untuk mengelakkan kelipan */
@@ -762,10 +797,10 @@ details.setup-details>.dash-card{background:var(--paper)}
     <button class="nav-item" type="button" id="tab-reportsPanel" data-tab="reportsPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><rect x="6" y="14" width="12" height="8"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg><span>Cetak &amp; laporan</span></button>
     <div class="nav-spacer"></div>
     <button class="nav-item" type="button" id="tab-syncPanel" data-tab="syncPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Tetapan</span></button>
-    <button class="nav-help" type="button" id="keysHelpBtn">⌨ Pintasan papan kekunci <kbd>?</kbd></button>
+    <button class="nav-help" type="button" id="keysHelpBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg> Pintasan papan kekunci <kbd>?</kbd></button>
   </nav>
   <div class="app-content">
-  <div class="notice compact" id="accessNotice"><div>💾 <strong>Data disimpan pada peranti ini.</strong><span class="hide-mob"> Sambungkan awan untuk guna di telefon &amp; komputer.</span></div><div class="notice-actions"><button type="button" class="btn secondary" id="noticeMoreBtn">Ketahui lanjut</button><button type="button" class="btn" id="closeNoticeBtn" aria-label="Tutup nota">Faham</button></div></div>
+  <div class="notice compact" id="accessNotice"><div><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12H2"/><path d="M5.5 5.1L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/><path d="M6 16h.01M10 16h.01"/></svg> <strong>Data disimpan pada peranti ini.</strong><span class="hide-mob"> Sambungkan awan untuk guna di telefon &amp; komputer.</span></div><div class="notice-actions"><button type="button" class="btn secondary" id="noticeMoreBtn">Ketahui lanjut</button><button type="button" class="btn" id="closeNoticeBtn" aria-label="Tutup nota">Faham</button></div></div>
   <section id="dashboardPanel" class="panel active" role="tabpanel" aria-labelledby="tab-dashboardPanel" tabindex="-1">
     <div class="dashboard-hero personal"><div class="hero-main"><p class="hero-kicker" id="heroKicker">Sedang dibaca</p><div id="heroBooks" class="hero-books"><div class="skeleton" style="height:116px;flex:1;background-color:#ffffff1a"></div></div></div><div class="hero-side" id="heroSide"><div class="hero-count-line" id="heroBookCount">0 buku</div></div></div>
     <div class="onboard dash-card" id="onboardCard" hidden><div class="onboard-head"><div><h3 style="margin:0">Mulakan perpustakaan anda</h3><p class="small" style="margin:2px 0 0" id="onboardProgress"></p></div><button type="button" class="linklike small" id="onboardHideBtn">Sembunyikan</button></div><ol class="onboard-steps" id="onboardSteps"></ol></div>
@@ -788,12 +823,12 @@ details.setup-details>.dash-card{background:var(--paper)}
   <section id="collectionPanel" class="panel" role="tabpanel" aria-labelledby="tab-collectionPanel" tabindex="-1">
     <div class="print-heading"><h1 id="printHeadingTitle">Perpustakaan Mini Muhammad Asyraf Azizan — Koleksi Buku</h1><p>Senarai koleksi peribadi</p></div>
     <div class="page-head no-print"><div><h2>Koleksi buku</h2><p class="sub">Klik pada buku untuk butiran penuh. Tekan lama untuk memilih beberapa buku.</p></div><div class="page-actions"><button class="btn secondary" type="button" data-go="reportsPanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><rect x="6" y="14" width="12" height="8"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg>Cetak &amp; eksport</button><button class="btn" type="button" data-add="book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Tambah buku</button></div></div>
-    <p class="coll-summary no-print"><span><strong id="totalBooks">0</strong> buku</span><span>·</span><span><strong id="totalLoans">0</strong> dipinjamkan</span><span>·</span><span><strong id="totalValue">RM 0.00</strong></span><button type="button" class="chip-btn" id="dupStatBtn" aria-pressed="false" title="Tapis buku yang mungkin berganda">⚠ <strong id="totalDupes">0</strong> berganda</button></p>
+    <p class="coll-summary no-print"><span><strong id="totalBooks">0</strong> buku</span><span>·</span><span><strong id="totalLoans">0</strong> dipinjamkan</span><span>·</span><span><strong id="totalValue">RM 0.00</strong></span><button type="button" class="chip-btn" id="dupStatBtn" aria-pressed="false" title="Tapis buku yang mungkin berganda"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg> <strong id="totalDupes">0</strong> berganda</button></p>
     <div class="toolbar no-print">
       <input id="bookSearch" class="search" type="search" placeholder="Cari tajuk, penulis, ISBN, penerbit, siri atau tag…">
       <button type="button" class="btn secondary filter-toggle" id="filterToggleBtn" aria-controls="filterPanel" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Tapis &amp; Isih<span class="badge-n" id="filterCount" hidden>0</span></button>
       <div class="filter-panel" id="filterPanel" role="dialog" aria-label="Tapis dan isih koleksi">
-      <div class="fp-head"><h3>Tapis &amp; Isih</h3><button type="button" class="notice-close" id="filterCloseBtn" aria-label="Tutup">✕</button></div>
+      <div class="fp-head"><h3>Tapis &amp; Isih</h3><button type="button" class="notice-close" id="filterCloseBtn" aria-label="Tutup"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <select id="filterGenre" aria-label="Tapis kategori"><option value="">Semua kategori</option></select>
       <select id="filterReading" aria-label="Tapis status bacaan"><option value="">Semua status bacaan</option><option>Belum dibaca</option><option>Sedang dibaca</option><option>Selesai</option></select>
       <select id="filterTag" aria-label="Tapis tag"><option value="">Semua tag</option></select>
@@ -803,9 +838,9 @@ details.setup-details>.dash-card{background:var(--paper)}
       <div class="fp-foot"><button type="button" class="btn secondary" id="filterClearBtn">Kosongkan penapis</button><button type="button" class="btn" id="filterDoneBtn">Papar keputusan</button></div>
       </div>
       <div class="view-switch" role="group" aria-label="Paparan koleksi">
-        <button type="button" class="btn secondary selected" id="tableViewBtn" aria-pressed="true">☷ <span class="lbl-desk">Jadual</span><span class="lbl-mob">Senarai</span></button>
-        <button type="button" class="btn secondary" id="galleryViewBtn" aria-pressed="false">▦ Galeri</button>
-        <button type="button" class="btn secondary" id="shelfViewBtn" aria-pressed="false">▥ Rak</button>
+        <button type="button" class="btn secondary selected" id="tableViewBtn" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl-desk">Jadual</span><span class="lbl-mob">Senarai</span></button>
+        <button type="button" class="btn secondary" id="galleryViewBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Galeri</button>
+        <button type="button" class="btn secondary" id="shelfViewBtn" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="8.5" y="4" width="4" height="16" rx="1"/><path d="M14.5 5.6l3.7-1 3.6 14.4-3.7 1z"/></svg>Rak</button>
       </div>
     </div>
     <div class="active-filters no-print" id="activeFilters"></div>
@@ -823,7 +858,7 @@ details.setup-details>.dash-card{background:var(--paper)}
     <div class="subtabs" role="tablist" aria-label="Mod imbasan"><button type="button" role="tab" data-scanmode="checkMode" aria-selected="true">Semak buku</button><button type="button" role="tab" data-scanmode="stockMode" aria-selected="false">Semakan stok</button><button type="button" role="tab" data-scanmode="bulkMode" aria-selected="false">Tambah pukal</button></div>
     <div id="checkMode"><p class="sub">Halakan kamera pada barkod ISBN di belakang buku (atau barkod nombor katalog pada rekod cetakan) untuk menyemak sama ada buku itu sudah ada dalam koleksi.</p>
     <div class="scan-box"><video id="scanVideo" playsinline muted hidden></video><div class="scan-frame" id="scanFrame" hidden></div><div class="scan-msg" id="scanMsg">Tekan “Mula imbas” untuk membuka kamera belakang.</div></div>
-    <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="scanStartBtn">📷 Mula imbas</button><button class="btn secondary" type="button" id="scanStopBtn" disabled>Hentikan</button></div>
+    <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="scanStartBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Mula imbas</button><button class="btn secondary" type="button" id="scanStopBtn" disabled>Hentikan</button></div>
     <form id="scanManualForm" class="scan-manual"><input id="scanCode" inputmode="numeric" autocomplete="off" placeholder="atau taip ISBN / no. katalog" aria-label="ISBN atau nombor katalog"><button class="btn secondary" type="submit">Semak</button></form>
     <div id="scanResult" aria-live="polite"></div>
     </div>
@@ -839,7 +874,7 @@ details.setup-details>.dash-card{background:var(--paper)}
         <div class="progress-track" style="margin:8px 0 14px"><div id="stockBar" class="progress-fill"></div></div>
         <div class="scan-box"><video id="stockVideo" playsinline muted hidden></video><div class="scan-frame" id="stockFrame" hidden></div><div class="scan-msg" id="stockMsg">Tekan “Mula kamera” dan imbas buku satu demi satu.</div></div>
         <div id="stockLast" class="stock-last" aria-live="polite" hidden></div>
-        <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="stockCamBtn">📷 Mula kamera</button><button class="btn secondary" type="button" id="stockCamStopBtn" disabled>Hentikan kamera</button></div>
+        <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="stockCamBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Mula kamera</button><button class="btn secondary" type="button" id="stockCamStopBtn" disabled>Hentikan kamera</button></div>
         <form id="stockManualForm" class="scan-manual"><input id="stockCode" inputmode="numeric" autocomplete="off" placeholder="atau taip ISBN / no. katalog" aria-label="ISBN atau nombor katalog untuk semakan stok"><button class="btn secondary" type="submit">Tanda</button></form>
         <div class="subtabs" role="tablist" aria-label="Senarai semakan stok" style="margin-top:16px"><button type="button" role="tab" data-stocklist="missing" aria-selected="true">Belum ditemui</button><button type="button" role="tab" data-stocklist="found" aria-selected="false">Ditemui</button><button type="button" role="tab" data-stocklist="unknown" aria-selected="false">Tidak dikenali</button></div>
         <div id="stockList" class="stock-list"></div>
@@ -862,7 +897,7 @@ details.setup-details>.dash-card{background:var(--paper)}
       </details>
       <div class="scan-box" style="margin-top:14px"><video id="bulkVideo" playsinline muted hidden></video><div class="scan-frame" id="bulkFrame" hidden></div><div class="scan-msg" id="bulkMsg">Tekan “Mula imbas” dan imbas ISBN di belakang setiap buku.</div></div>
       <div id="bulkLast" class="stock-last" aria-live="polite" hidden></div>
-      <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="bulkCamBtn">📷 Mula imbas</button><button class="btn secondary" type="button" id="bulkCamStopBtn" disabled>Hentikan kamera</button><button class="btn secondary" type="button" id="bulkBlankBtn">+ Baris tanpa ISBN</button></div>
+      <div class="actions" style="margin-top:12px"><button class="btn" type="button" id="bulkCamBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Mula imbas</button><button class="btn secondary" type="button" id="bulkCamStopBtn" disabled>Hentikan kamera</button><button class="btn secondary" type="button" id="bulkBlankBtn">+ Baris tanpa ISBN</button></div>
       <form id="bulkManualForm" class="scan-manual"><input id="bulkCode" inputmode="numeric" autocomplete="off" placeholder="atau taip ISBN, tekan Enter" aria-label="ISBN untuk tambah pukal"><button class="btn secondary" type="submit">Tambah</button></form>
       <div class="bulk-head"><strong id="bulkCount">Senarai kosong</strong><span class="small" id="bulkReady"></span></div>
       <div id="bulkList" class="bulk-list"></div>
@@ -877,15 +912,15 @@ details.setup-details>.dash-card{background:var(--paper)}
       <fieldset class="group"><legend>Maklumat asas</legend><div class="grid">
         <div class="field"><label for="title">Tajuk buku *</label><input id="title" required placeholder="Masukkan tajuk buku"></div>
         <div class="field full contrib-field"><label for="author">Penulis / penyumbang *</label>
-          <div class="contrib-row contrib-first"><input id="author" required placeholder="Nama penulis" autocomplete="off"><select id="authorRole" aria-label="Peranan nama pertama"><option>Penulis</option><option>Editor</option><option>Penterjemah</option><option>Ilustrator</option></select></div>
+          <div class="contrib-row contrib-first"><input id="author" required placeholder="Nama penulis" autocomplete="off"><select id="authorRole" aria-label="Peranan nama pertama"><option>Penulis</option><option>Editor</option><option>Penterjemah</option><option>Ilustrator</option></select><span></span><input id="authorWork" class="c-work" maxlength="250" placeholder="Tajuk penulisan / bab oleh penulis ini (pilihan)" aria-label="Tajuk penulisan oleh nama pertama"></div>
           <div id="extraContribs" class="contrib-list"></div>
           <input type="hidden" id="contribState">
           <div class="contrib-tools"><button type="button" class="btn secondary small-btn" id="addContribBtn">+ Tambah nama</button><label class="check" for="translated"><input type="checkbox" id="translated"> Buku terjemahan</label></div>
-          <span class="small">Untuk buku dengan beberapa penulis (contohnya buku ilmiah), buku suntingan (editor) atau buku terjemahan. Susunan nama dikekalkan.</span>
+          <span class="small">Untuk buku dengan beberapa penulis (contohnya buku ilmiah), buku suntingan (editor) atau buku terjemahan. Apabila ada lebih daripada satu nama, isikan <strong>tajuk penulisan</strong> (bab/artikel) setiap penulis — ia menjadi senarai kandungan buku. Susunan nama dikekalkan.</span>
         </div>
         <div class="field" id="origTitleField" hidden><label for="originalTitle">Tajuk asal</label><input id="originalTitle" placeholder="Tajuk dalam bahasa asal"></div>
         <div class="field" id="origLangField" hidden><label for="originalLanguage">Bahasa asal</label><select id="originalLanguage"><option value="">Pilih bahasa</option><option>Bahasa Melayu</option><option>Bahasa Inggeris</option><option>Bahasa Arab</option><option>Bahasa Indonesia</option><option>Bahasa Cina</option><option>Bahasa Tamil</option><option>Bahasa Jepun</option><option>Bahasa Perancis</option><option>Bahasa Jerman</option><option>Bahasa Parsi</option><option>Bahasa Turki</option><option>Lain-lain</option></select></div>
-        <div class="field"><label for="isbn">ISBN</label><div class="input-row"><input id="isbn" placeholder="Contoh: 978-..." autocomplete="off" inputmode="numeric"><button class="btn secondary magic" type="button" id="isbnFillBtn" title="Isi tajuk, penulis, penerbit dan kulit daripada ISBN (Google Books / Open Library)">✨ Isi</button><button class="btn secondary" type="button" data-scan-into="isbn" aria-label="Imbas ISBN dengan kamera" title="Imbas dengan kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></button></div><span class="isbn-status" id="isbnStatus" role="status" aria-live="polite"></span></div>
+        <div class="field"><label for="isbn">ISBN</label><div class="input-row"><input id="isbn" placeholder="Contoh: 978-..." autocomplete="off" inputmode="numeric"><button class="btn secondary magic" type="button" id="isbnFillBtn" title="Isi tajuk, penulis, penerbit dan kulit daripada ISBN (Google Books / Open Library)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M17 5h4"/></svg>Isi</button><button class="btn secondary" type="button" data-scan-into="isbn" aria-label="Imbas ISBN dengan kamera" title="Imbas dengan kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></button></div><span class="isbn-status" id="isbnStatus" role="status" aria-live="polite"></span></div>
         <div class="field"><label for="genre">Kategori *</label><select id="genre" required><option value="">Pilih kategori</option></select></div>
         <div class="field"><label for="format">Format *</label><select id="format" required><option value="">Pilih format</option><option>Hardcover</option><option>Paperback</option><option>E-book</option></select></div>
         <div class="field"><label for="bookCode">ID buku (automatik)</label><input id="bookCode" readonly placeholder="Dijana apabila buku disimpan"></div>
@@ -926,7 +961,7 @@ details.setup-details>.dash-card{background:var(--paper)}
     <div class="subtabs" role="tablist" aria-label="Jenis pinjaman"><button type="button" role="tab" id="lendTabBtn" aria-selected="true" data-sub="lendSection">Saya pinjamkan</button><button type="button" role="tab" id="borrowTabBtn" aria-selected="false" data-sub="borrowSection">Saya pinjam</button></div>
     <div id="lendSection">
       <div class="form-drawer" id="loanDrawer" hidden>
-      <div class="drawer-head"><h3 id="loanFormTitle">Pinjamkan buku</h3><button type="button" class="notice-close" data-close-drawer="loanDrawer" aria-label="Tutup borang">✕</button></div>
+      <div class="drawer-head"><h3 id="loanFormTitle">Pinjamkan buku</h3><button type="button" class="notice-close" data-close-drawer="loanDrawer" aria-label="Tutup borang"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <form id="loanForm" data-validate novalidate>
         <input type="hidden" id="loanId">
         <div class="grid">
@@ -944,7 +979,7 @@ details.setup-details>.dash-card{background:var(--paper)}
     </div>
     <div id="borrowSection" hidden>
       <div class="form-drawer" id="borrowDrawer" hidden>
-      <div class="drawer-head"><h3 id="borrowFormTitle">Rekod buku yang dipinjam</h3><button type="button" class="notice-close" data-close-drawer="borrowDrawer" aria-label="Tutup borang">✕</button></div>
+      <div class="drawer-head"><h3 id="borrowFormTitle">Rekod buku yang dipinjam</h3><button type="button" class="notice-close" data-close-drawer="borrowDrawer" aria-label="Tutup borang"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
       <form id="borrowForm" data-validate novalidate>
         <input type="hidden" id="borrowId">
         <div class="grid">
@@ -969,7 +1004,7 @@ details.setup-details>.dash-card{background:var(--paper)}
   <section id="wishlistPanel" class="panel" role="tabpanel" aria-labelledby="tab-wishlistPanel" tabindex="-1">
     <div class="page-head"><div><h2>Senarai hajat</h2><p class="sub">Buku yang ingin dibeli — ditambah di sini atau terus dari aplikasi Semak Katalog (PWA).</p></div><div class="page-actions no-print"><button class="btn" type="button" id="newWishBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Hajat baharu</button></div></div>
     <div class="form-drawer" id="wishDrawer" hidden>
-    <div class="drawer-head"><h3 id="wishFormTitle">Hajat baharu</h3><button type="button" class="notice-close" data-close-drawer="wishDrawer" aria-label="Tutup borang">✕</button></div>
+    <div class="drawer-head"><h3 id="wishFormTitle">Hajat baharu</h3><button type="button" class="notice-close" data-close-drawer="wishDrawer" aria-label="Tutup borang"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>
     <form id="wishForm" data-validate novalidate>
       <input type="hidden" id="wishId">
       <div class="grid">
@@ -1113,7 +1148,7 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
       <div class="connect-box plain">
         
         <p class="small">Pada peranti yang sudah berjaya disambungkan, salin <em>pautan</em> atau <em>kod sambungan</em> dan hantar kepada diri sendiri (contohnya melalui WhatsApp/e-mel). Buka pautan itu di telefon, atau tampal kod di bawah. Kata laluan akaun tetap diperlukan untuk log masuk.</p>
-        <div class="actions" style="margin-top:8px"><button class="btn" id="showQrBtn" type="button">Papar kod QR</button><button class="btn secondary" id="scanQrBtn" type="button">📷 Imbas kod QR sambungan</button><button class="btn secondary" id="copyConnectLinkBtn" type="button">Salin pautan sambungan</button><button class="btn secondary" id="copyConnectCodeBtn" type="button">Salin kod sambungan</button></div>
+        <div class="actions" style="margin-top:8px"><button class="btn" id="showQrBtn" type="button">Papar kod QR</button><button class="btn secondary" id="scanQrBtn" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Imbas kod QR sambungan</button><button class="btn secondary" id="copyConnectLinkBtn" type="button">Salin pautan sambungan</button><button class="btn secondary" id="copyConnectCodeBtn" type="button">Salin kod sambungan</button></div>
         <div class="input-row" style="margin-top:10px"><input id="connectCodeInput" placeholder="Tampal kod sambungan (PMSB1.…)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kod sambungan"><button class="btn" id="useConnectCodeBtn" type="button">Guna kod</button></div>
       </div>
     </div>
@@ -1126,6 +1161,12 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     </div>
     </div>
     <div class="set-sec" data-sec="sandaran">
+    <div class="dash-card" style="margin-bottom:16px" id="coverRescueCard">
+      <h3>Pulihkan gambar kulit</h3>
+      <p class="small" id="coverRescueInfo">Cari semula gambar kulit yang hilang dalam storan peranti, sandaran automatik, awan dan fail sandaran.</p>
+      <div class="actions no-print"><button class="btn" type="button" id="coverRescueBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Cari gambar yang hilang</button><label class="btn secondary" for="coverRescueFile"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>Cari dalam fail sandaran (.json)</label><input type="file" id="coverRescueFile" accept=".json,application/json" hidden></div>
+      <details class="info"><summary>ⓘ Lanjut</summary><p class="small">Sistem mencari gambar bagi buku yang tiada gambar kulit, mengikut ID buku, ISBN atau nombor katalog. Anda boleh menyemak setiap gambar yang ditemui sebelum memulihkannya. Gambar yang dipulihkan dimuat naik semula ke awan supaya kelihatan di semua peranti.</p></details>
+    </div>
     <div class="dash-card" style="margin-bottom:16px" id="backupSettings">
       <h3>Sandaran fail (.json)</h3>
       <p class="small">Simpan salinan semua rekod dan gambar kulit di luar pelayar ini — contohnya Google Drive atau pemacu USB.</p>
@@ -1144,11 +1185,11 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     </div>
     </div>
   </section>
-  <div id="updateBanner" class="update-banner no-print" role="status" aria-live="polite" hidden><span class="ub-icon">🔄</span><div class="ub-text"><strong>Versi baharu tersedia</strong><span id="updateBannerText" class="small"></span></div><div class="ub-actions"><button type="button" class="btn small-btn" id="updateReloadBtn">Muat semula sekarang</button><button type="button" class="btn secondary small-btn" id="updateLaterBtn">Kemudian</button></div></div>
-  <div id="selectBar" class="select-bar no-print" hidden role="toolbar" aria-label="Tindakan buku dipilih"><strong id="selectCount">0 dipilih</strong><button type="button" class="btn" data-sel="read">✓ Selesai dibaca</button><button type="button" class="btn secondary" data-sel="label">Label</button><button type="button" class="btn secondary" data-sel="delete">Padam</button><button type="button" class="btn secondary" data-sel="cancel">Batal</button></div>
+  <div id="updateBanner" class="update-banner no-print" role="status" aria-live="polite" hidden><span class="ub-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg></span><div class="ub-text"><strong>Versi baharu tersedia</strong><span id="updateBannerText" class="small"></span></div><div class="ub-actions"><button type="button" class="btn small-btn" id="updateReloadBtn">Muat semula sekarang</button><button type="button" class="btn secondary small-btn" id="updateLaterBtn">Kemudian</button></div></div>
+  <div id="selectBar" class="select-bar no-print" hidden role="toolbar" aria-label="Tindakan buku dipilih"><strong id="selectCount">0 dipilih</strong><button type="button" class="btn" data-sel="read"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>Selesai dibaca</button><button type="button" class="btn secondary" data-sel="label">Label</button><button type="button" class="btn secondary" data-sel="delete">Padam</button><button type="button" class="btn secondary" data-sel="cancel">Batal</button></div>
   <div id="toast" class="toast no-print" role="status" aria-live="polite" hidden><span id="toastText"></span><button type="button" id="toastAction" hidden>Buat asal</button></div>
   <dialog id="choiceDialog" class="choice"><p id="choiceText"></p><div class="actions" id="choiceActions"></div></dialog>
-  <dialog id="scanDialog" class="scan-dialog" aria-label="Imbas barkod"><div class="sd-head"><strong style="font-size:14px" id="scanDialogTitle">Halakan kamera pada barkod ISBN</strong><button type="button" class="btn secondary small-btn" id="scanDialogClose">Tutup ✕</button></div><video id="scanDialogVideo" playsinline muted hidden></video><p id="scanDialogMsg">Membuka kamera…</p></dialog>
+  <dialog id="scanDialog" class="scan-dialog" aria-label="Imbas barkod"><div class="sd-head"><strong style="font-size:14px" id="scanDialogTitle">Halakan kamera pada barkod ISBN</strong><button type="button" class="btn secondary small-btn" id="scanDialogClose"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>Tutup</button></div><video id="scanDialogVideo" playsinline muted hidden></video><p id="scanDialogMsg">Membuka kamera…</p></dialog>
   <dialog id="labelDialog" class="choice label-dialog" aria-labelledby="labelDialogTitle"><h3 id="labelDialogTitle" style="margin:0 0 4px">Cetak label barkod</h3><p class="small" id="labelInfo" style="margin:0 0 12px"></p>
     <div class="field"><label for="labelPreset">Jenis kertas pelekat A4</label><select id="labelPreset"></select></div>
     <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px;margin-top:10px"><div class="field"><label for="labelStart">Mula pada label ke-</label><input id="labelStart" type="number" min="1" value="1"></div><div class="field"><label for="labelCopies">Salinan setiap buku</label><input id="labelCopies" type="number" min="1" max="10" value="1"></div>
@@ -1167,7 +1208,12 @@ create policy "covers_delete_own" on storage.objects for delete to authenticated
     </tbody></table>
     <p class="small" style="margin:10px 0 0">Pintasan tidak aktif semasa anda menaip dalam medan.</p>
     <div class="actions"><button class="btn" type="button" id="keysCloseBtn">Tutup</button></div></dialog>
-  <dialog id="bookDialog" class="book-dialog" aria-labelledby="bdTitle"><div class="bd-head"><strong class="small">Butiran buku</strong><button type="button" class="btn secondary small-btn" id="bdCloseBtn">Tutup ✕</button></div><div class="bd-body" id="bdBody"></div><div class="bd-actions" id="bdActions"></div></dialog>
+  <dialog id="coverRescueDialog" class="choice cr-dialog" aria-labelledby="crTitle"><h3 id="crTitle" style="margin:0 0 6px">Gambar kulit ditemui</h3>
+    <p class="small" id="crSummary" style="margin:0 0 10px"></p>
+    <div class="cr-tools" id="crTools"><label class="check"><input type="checkbox" id="crAll" checked> Pilih semua</label></div>
+    <div class="cr-list" id="crList"></div>
+    <div class="actions"><button class="btn" type="button" id="crApplyBtn">Pulihkan</button><button class="btn secondary" type="button" id="crCancelBtn">Tutup</button></div></dialog>
+  <dialog id="bookDialog" class="book-dialog" aria-labelledby="bdTitle"><div class="bd-head"><strong class="small">Butiran buku</strong><button type="button" class="btn secondary small-btn" id="bdCloseBtn"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>Tutup</button></div><div class="bd-body" id="bdBody"></div><div class="bd-actions" id="bdActions"></div></dialog>
   </div>
 </div>
 </main>
@@ -1270,13 +1316,29 @@ window.PMCore = (() => {
 
   // ---------- Penyumbang: penulis, editor, penterjemah, ilustrator ----------
   const PERANAN = ['Penulis', 'Editor', 'Penterjemah', 'Ilustrator'];
-  // Senarai bersih [{ name, role }]: nama dikemaskan, peranan tidak dikenali → Penulis, nama berulang (peranan sama) dibuang
+  // Senarai bersih [{ name, role, work? }]: nama dikemaskan, peranan tidak dikenali → Penulis,
+  // "work" = tajuk penulisan/bab oleh penyumbang itu (pilihan; hanya disimpan jika diisi).
+  // Pendua (nama + peranan + tajuk penulisan sama) dibuang — penulis yang sama boleh menulis beberapa bab.
   function bersihPenyumbang(v) {
     const seen = new Set();
-    return arr(v).map(c => (c && typeof c === 'object' ? { name: str(c.name).trim().replace(/\s+/g, ' ').slice(0, 120), role: PERANAN.includes(c.role) ? c.role : 'Penulis' } : null))
-      .filter(c => c && c.name && !seen.has(c.role + '|' + lc(c.name)) && seen.add(c.role + '|' + lc(c.name))).slice(0, 30);
+    return arr(v).map(c => {
+      if (!c || typeof c !== 'object') return null;
+      const o = { name: str(c.name).trim().replace(/\s+/g, ' ').slice(0, 120), role: PERANAN.includes(c.role) ? c.role : 'Penulis' };
+      const w = str(c.work).trim().replace(/\s+/g, ' ').slice(0, 250); if (w) o.work = w;
+      return o;
+    }).filter(c => { if (!c || !c.name) return false; const k = c.role + '|' + lc(c.name) + '|' + lc(c.work || ''); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 60);
   }
-  const namaPeranan = (list, role) => list.filter(c => c.role === role).map(c => c.name);
+  const namaPeranan = (list, role) => { const s = new Set(); return list.filter(c => c.role === role && !s.has(lc(c.name)) && s.add(lc(c.name))).map(c => c.name); };
+  // Senarai kandungan: tajuk penulisan mengikut susunan, nama penulis bersama dikumpulkan → [{ work, names }]
+  function senaraiKarya(b) {
+    const out = [], idx = new Map();
+    bersihPenyumbang(b && b.contributors).forEach(c => {
+      if (!c.work) return; const k = lc(c.work);
+      if (!idx.has(k)) { idx.set(k, out.length); out.push({ work: c.work, names: [] }); }
+      const it = out[idx.get(k)]; if (!it.names.some(n => lc(n) === lc(c.name))) it.names.push(c.name);
+    });
+    return out;
+  }
   // Rentetan "penulis" untuk carian, padanan, susunan & cetakan: penulis; jika tiada, editor (ed.); jika tiada, nama pertama
   function ringkasPenulis(list, { pendek = false } = {}) {
     list = bersihPenyumbang(list);
@@ -1558,12 +1620,37 @@ window.PMCore = (() => {
       const p = lama.get(b.id);
       if (b.cover) { if (tulisStor && (!p || p.cover !== b.cover)) ops.push({ op: 'simpan', id: b.id, cover: b.cover }); return; }
       if (b.coverHash && p && p.cover && p.coverHash === b.coverHash) { ops.push({ op: 'guna', id: b.id, cover: p.cover }); return; }
-      // Gambar diganti/dibuang pada peranti lain: salinan dalam storan peranti ini sudah lapuk → padam (imej baharu dimuat turun dari awan).
+      // Gambar dibuang (tiada hash) atau diganti dengan imej yang boleh dimuat turun dari awan (ada coverPath) pada peranti lain:
+      // salinan peranti ini sudah lapuk → padam. Tetapi jika tiada imej pengganti untuk diperoleh (hash lain, tiada laluan awan),
+      // JANGAN padam — kekalkan imej sedia ada (ia akan dimuat naik semula). Ini menghalang gambar hilang di semua peranti.
       // Dalam tab lain (tulisStor palsu), tab yang membuat perubahan telah menyimpan imej baharu di storan → muat.
-      if (tulisStor && p && p.cover) { ops.push({ op: 'padam', id: b.id }); return; }
+      if (tulisStor && p && p.cover) {
+        if (!b.coverHash || b.coverPath) ops.push({ op: 'padam', id: b.id });
+        else ops.push({ op: 'kekal', id: b.id, cover: p.cover, coverHash: p.coverHash });
+        return;
+      }
       if (b.coverHash) ops.push({ op: 'muat', id: b.id, coverHash: b.coverHash });
     });
     return ops;
+  }
+
+  // ---------- Pemulihan gambar kulit ----------
+  // sasaran: buku tanpa gambar; sumber: senarai buku (sandaran/fail) yang mungkin ada gambar.
+  // Padanan: ID sama → ISBN sama (≥10 digit) → no. katalog + tajuk sama. Pulangkan Map idSasaran → cover.
+  function padanKulitPulih(sasaran, sumber, sah = x => !!x) {
+    const byId = new Map(), byIsbn = new Map(), byCode = new Map();
+    arr(sumber).forEach(s => {
+      if (!s || !sah(s.cover)) return;
+      if (s.id && !byId.has(s.id)) byId.set(s.id, s.cover);
+      const ik = isbnKey(s.isbn); if (ik.length >= 10 && !byIsbn.has(ik)) byIsbn.set(ik, s.cover);
+      const ck = str(s.bookCode).toUpperCase() + '|' + textKey(s.title); if (s.bookCode && !byCode.has(ck)) byCode.set(ck, s.cover);
+    });
+    const out = new Map();
+    arr(sasaran).forEach(b => {
+      const ik = isbnKey(b.isbn), c = byId.get(b.id) || (ik.length >= 10 && byIsbn.get(ik)) || byCode.get(str(b.bookCode).toUpperCase() + '|' + textKey(b.title));
+      if (c) out.set(b.id, c);
+    });
+    return out;
   }
 
   // ---------- Penyegerak awan (di sebalik port) ----------
@@ -1592,7 +1679,7 @@ window.PMCore = (() => {
       books: kat.books.map(b => {
         const o = { ...b }; delete o.cover;
         if (b.cover && !(b.coverPath && b.coverUploaded === b.coverHash)) { o.cover = b.cover; o.coverPath = ''; o.coverUploaded = ''; }
-        if (!b.cover && !b.coverPath) o.coverHash = '';
+        // Peranti tanpa salinan imej TIDAK mengosongkan coverHash: kosong bermaksud "gambar dibuang" dan akan memadam imej di peranti lain.
         return o;
       })
     };
@@ -1614,7 +1701,7 @@ window.PMCore = (() => {
     str, arr, lc, nowIso, newId, hashStr, safeImg, emptyDels, codeNum, pad,
     after, laterOf, touch, tombTime, normTimes,
     formatTajuk, formatPenulis, parseTags,
-    PERANAN, bersihPenyumbang, ringkasPenulis, penyumbangBuku, barisPenyumbang,
+    padanKulitPulih, PERANAN, bersihPenyumbang, senaraiKarya, ringkasPenulis, penyumbangBuku, barisPenyumbang,
     BOOK_SCHEMA, BOOK_FIELDS, bukuDaripadaBorang, borangDaripadaBuku, bukuKosong, bersihSasaran, tandaBacaan, kemajuanBacaan, aktivitiBulanan,
     isbnKey, textKey, normCode, isIsbnBuku, sebabSama, cariSama, dimiliki, idPendua, cariKod,
     normalisasi, integriti, gabungRekod, gabungTombstone, gabungKatalog, rancangKulit,
@@ -1700,7 +1787,7 @@ window.PMCore = (() => {
   function enqueue(fn) { const p = saveChain.then(fn); saveChain = p.catch(e => console.warn(e)); return p; }
   function snapshot() { return { schema: 3, books: books.map(({ cover, ...rest }) => rest), loans, categories, wishlist, borrowings, deletions, settings, pendingCoverRemovals }; }
 
-  // ---------- Katalog dalam memori ↔ enjin gabungan PMCore ----------
+  // ---------- Katalog dalam memori dan enjin gabungan PMCore ----------
   const currentCatalog = () => ({ books, loans, categories, wishlist, borrowings, deletions, settings, pendingCoverRemovals });
   function applyCatalog(k) { setLists(k); deletions = k.deletions; if (k.settings) settings = k.settings; pendingCoverRemovals = k.pendingCoverRemovals; }
   const coverMap = () => new Map(books.map(b => [b.id, { cover: b.cover, coverHash: b.coverHash }]));
@@ -1711,6 +1798,7 @@ window.PMCore = (() => {
       if (o.op === 'guna') b.cover = o.cover;
       else if (o.op === 'simpan') saveCover(o.id, o.cover);
       else if (o.op === 'padam') saveCover(o.id, '');
+      else if (o.op === 'kekal') { b.cover = o.cover; b.coverHash = o.coverHash; b.coverUploaded = ''; touch(b); } // tiada imej pengganti: kekalkan & muat naik semula
       else if (o.op === 'muat' && store) {
         const c = safeImg(await store.get('covers', o.id).catch(() => ''));
         if (c && !b.cover && b.coverHash === o.coverHash) b.cover = c;
@@ -1844,7 +1932,7 @@ window.PMCore = (() => {
     if (id !== 'collectionPanel' && selecting) setSelecting(false);
     document.body.classList.toggle('on-form', id === 'formPanel');
     saveUi({ tab: id }); markNav(id);
-    if (id === 'syncPanel') { showSettings(ui.settingsSub || 'umum', { save: false }); refreshStorageInfo(); renderBackups(); refreshKeepalive().catch(() => {}); }
+    if (id === 'syncPanel') { showSettings(ui.settingsSub || 'umum', { save: false }); renderCoverRescueInfo(); refreshStorageInfo(); renderBackups(); refreshKeepalive().catch(() => {}); }
     if (id === 'reportsPanel') renderReportsInfo();
     if (focus) $(id).focus({ preventScroll: true });
     if (window.matchMedia('(max-width:760px)').matches) window.scrollTo({ top: 0 });
@@ -1906,7 +1994,7 @@ window.PMCore = (() => {
     const d = $(id), [t, add, edit, key] = DRAWER_TITLES[id];
     $(t).textContent = $(key).value ? edit : add;
     d.hidden = false;
-    setTimeout(() => { d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (focusId) $(focusId)?.focus({ preventScroll: true }); }, 30);
+    d.scrollIntoView({ block: 'nearest' }); if (focusId) $(focusId)?.focus({ preventScroll: true });
   }
   function closeDrawer(id) { $(id).hidden = true; clearFormErrors($(id).querySelector('form')); }
   document.querySelectorAll('[data-close-drawer]').forEach(b => b.addEventListener('click', () => closeDrawer(b.dataset.closeDrawer)));
@@ -2009,7 +2097,7 @@ window.PMCore = (() => {
   const GS_PAGES = [['Utama', 'dashboardPanel'], ['Semua buku', 'collectionPanel'], ['Tambah buku', 'formPanel'], ['Senarai hajat', 'wishlistPanel'], ['Kategori', 'categoryPanel'], ['Pinjaman — saya pinjamkan', 'loanPanel'], ['Pinjaman — saya pinjam', 'borrow'], ['Semak buku (imbas)', 'check'], ['Semakan stok', 'stock'], ['Tambah pukal', 'bulk'], ['Cetak & laporan', 'reportsPanel'], ['Tetapan', 'syncPanel'], ['Sandaran & eksport', 'backupSettings']];
   let gsItems = [], gsIdx = -1, gsTimer = 0;
   const gsMark = (text, q) => { const t = String(text || ''), i = q ? lc(t).indexOf(q) : -1; return i < 0 ? esc(t) : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length)); };
-  const bookHay = b => [b.bookCode, b.title, b.author, b.isbn, b.series, b.publisher, b.originalTitle, ...(b.contributors || []).map(c => c.name)].map(v => lc(v || '')).join(' ');
+  const bookHay = b => [b.bookCode, b.title, b.author, b.isbn, b.series, b.publisher, b.originalTitle, ...(b.contributors || []).map(c => c.name + ' ' + (c.work || ''))].map(v => lc(v || '')).join(' ');
   function gsSearch() {
     const raw = $('globalSearch').value.trim(), q = lc(raw), box = $('globalResults');
     gsItems = []; gsIdx = -1;
@@ -2092,8 +2180,8 @@ window.PMCore = (() => {
   function applyFontScale() { const v = ['0.92', '1', '1.12', '1.24'].includes(ui.fontScale) ? ui.fontScale : '1'; document.documentElement.style.setProperty('--ui-zoom', v); $('fontScale').value = v; }
   $('fontScale').addEventListener('change', () => { saveUi({ fontScale: $('fontScale').value }); applyFontScale(); toast('Saiz tulisan dikemas kini.'); });
   applyFontScale();
-  // Simpan automatik dengan penanda "✓ Disimpan"
-  function savedHint(id) { const el = $(id); el.textContent = '✓ Disimpan'; clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = ''; }, 2200); }
+  // Simpan automatik dengan penanda "Disimpan"
+  function savedHint(id) { const el = $(id); el.innerHTML = IC.checkc + 'Disimpan'; clearTimeout(el._t); el._t = setTimeout(() => { el.textContent = ''; }, 2200); }
   function autosave(el, fn, ms = 650) { let t = 0; const run = () => { clearTimeout(t); fn(); }; el.addEventListener('input', () => { clearTimeout(t); t = setTimeout(run, ms); }); el.addEventListener('change', run); el.addEventListener('blur', run); }
 
   // ---------- Wizard awan ----------
@@ -2278,25 +2366,27 @@ window.PMCore = (() => {
   $('author').addEventListener('blur', () => { $('author').value = formatAuthorName($('author').value); });
   // ---------- Penyumbang: beberapa penulis, editor, penterjemah, ilustrator ----------
   const ROLE_OPTS = PMCore.PERANAN.map(r => `<option>${r}</option>`).join('');
-  function addContribRow(name = '', role = 'Penulis', { focus = false } = {}) {
+  function addContribRow(name = '', role = 'Penulis', { focus = false, work = '' } = {}) {
     const row = document.createElement('div'); row.className = 'contrib-row'; row.dataset.contrib = '';
-    row.innerHTML = `<input data-c-name placeholder="Nama" aria-label="Nama penyumbang" autocomplete="off" value="${esc(name)}"><select data-c-role aria-label="Peranan">${ROLE_OPTS}</select><button type="button" class="icon-act danger" data-c-remove aria-label="Buang nama ini" title="Buang">${ICON.del}</button>`;
+    row.innerHTML = `<input data-c-name placeholder="Nama" aria-label="Nama penyumbang" autocomplete="off" value="${esc(name)}"><select data-c-role aria-label="Peranan">${ROLE_OPTS}</select><button type="button" class="icon-act danger" data-c-remove aria-label="Buang nama ini" title="Buang">${ICON.del}</button><input data-c-work class="c-work" maxlength="250" placeholder="Tajuk penulisan / bab oleh penulis ini (pilihan)" aria-label="Tajuk penulisan" value="${esc(work)}">`;
     row.querySelector('select').value = PMCore.PERANAN.includes(role) ? role : 'Penulis';
     $('extraContribs').appendChild(row); if (focus) row.querySelector('input').focus();
     return row;
   }
-  const contribRowsRaw = () => [...$('extraContribs').querySelectorAll('[data-contrib]')].map(r => ({ name: r.querySelector('[data-c-name]').value, role: r.querySelector('[data-c-role]').value }));
-  function syncContribState() { const rows = contribRowsRaw(); $('contribState').value = rows.length ? JSON.stringify(rows) : ''; }
-  function restoreContribRows(json) { $('extraContribs').innerHTML = ''; let rows = []; try { rows = json ? JSON.parse(json) : []; } catch (e) {} (Array.isArray(rows) ? rows : []).forEach(r => addContribRow(str(r.name), r.role)); syncContribState(); }
-  function readContribs() { return PMCore.bersihPenyumbang([{ name: formatAuthorName($('author').value), role: $('authorRole').value }, ...contribRowsRaw().map(c => ({ name: formatAuthorName(c.name), role: c.role }))]); }
+  const contribRowsRaw = () => [...$('extraContribs').querySelectorAll('[data-contrib]')].map(r => ({ name: r.querySelector('[data-c-name]').value, role: r.querySelector('[data-c-role]').value, work: r.querySelector('[data-c-work]').value }));
+  function updateContribMulti() { $('author').closest('.contrib-field').classList.toggle('multi', !!$('extraContribs').children.length || !!$('authorWork').value.trim()); }
+  function syncContribState() { const rows = contribRowsRaw(); $('contribState').value = rows.length ? JSON.stringify(rows) : ''; updateContribMulti(); }
+  function restoreContribRows(json) { $('extraContribs').innerHTML = ''; let rows = []; try { rows = json ? JSON.parse(json) : []; } catch (e) {} (Array.isArray(rows) ? rows : []).forEach(r => addContribRow(str(r.name), r.role, { work: str(r.work) })); syncContribState(); }
+  function readContribs() { return PMCore.bersihPenyumbang([{ name: formatAuthorName($('author').value), role: $('authorRole').value, work: $('authorWork').value }, ...contribRowsRaw().map(c => ({ name: formatAuthorName(c.name), role: c.role, work: c.work }))]); }
   function setContribs(list) {
     const [f, ...rest] = PMCore.bersihPenyumbang(list);
-    $('author').value = f ? f.name : ''; $('authorRole').value = f ? f.role : 'Penulis';
-    $('extraContribs').innerHTML = ''; rest.forEach(c => addContribRow(c.name, c.role)); syncContribState();
+    $('author').value = f ? f.name : ''; $('authorRole').value = f ? f.role : 'Penulis'; $('authorWork').value = f && f.work || '';
+    $('extraContribs').innerHTML = ''; rest.forEach(c => addContribRow(c.name, c.role, { work: c.work || '' })); syncContribState();
   }
   function toggleTranslated() { const on = $('translated').checked; $('origTitleField').hidden = !on; $('origLangField').hidden = !on; }
   $('translated').addEventListener('change', () => { toggleTranslated(); if ($('translated').checked && !$('originalTitle').value) setTimeout(() => $('originalTitle').focus(), 0); });
   $('addContribBtn').addEventListener('click', () => { const hasPenulis = $('authorRole').value === 'Penulis'; addContribRow('', hasPenulis ? 'Penulis' : 'Editor', { focus: true }); syncContribState(); scheduleDraft('book'); });
+  $('authorWork').addEventListener('input', updateContribMulti);
   $('extraContribs').addEventListener('click', e => { const x = e.target.closest('[data-c-remove]'); if (!x) return; x.closest('[data-contrib]').remove(); syncContribState(); scheduleDraft('book'); renderDupWarning(); });
   const onRole = e => { if (e.target.matches('select') && e.target.value === 'Penterjemah' && !$('translated').checked) { $('translated').checked = true; toggleTranslated(); } };
   $('extraContribs').addEventListener('input', () => { syncContribState(); scheduleDraft('book'); });
@@ -2311,7 +2401,7 @@ window.PMCore = (() => {
     return lines.map(l => `<span class="credit-line"><span class="credit-role">${esc(l.label)}:</span> ${esc(l.names.join(', '))}</span>`).join('');
   }
   const translationNote = b => (b.translated ? 'Terjemahan' + (b.originalTitle ? ' daripada “' + b.originalTitle + '”' : '') + (b.originalLanguage ? ' (' + b.originalLanguage + ')' : '') : '');
-  function resetBook(clearDraft = true) { if (clearDraft) clearDraftData('book'); $('bookForm').reset(); clearFormErrors($('bookForm')); $('extraContribs').innerHTML = ''; $('contribState').value = ''; toggleTranslated(); $('bookId').value = ''; $('bookCode').value = nextBookCode(); currentCover = ''; $('coverPreview').innerHTML = ''; $('saveBookBtn').textContent = 'Simpan buku'; $('bookFormTitle').textContent = 'Tambah buku'; $('tags').value = ''; $('tagEntry').value = ''; renderTagChips(); pendingWishId = ''; togglePurchaseField(); updateDraftStatus('book', false); renderDupWarning(); setIsbnStatus('', ''); $('moreFields').open = !!ui.moreFields; }
+  function resetBook(clearDraft = true) { if (clearDraft) clearDraftData('book'); $('bookForm').reset(); clearFormErrors($('bookForm')); $('extraContribs').innerHTML = ''; $('contribState').value = ''; updateContribMulti(); toggleTranslated(); $('bookId').value = ''; $('bookCode').value = nextBookCode(); currentCover = ''; $('coverPreview').innerHTML = ''; $('saveBookBtn').textContent = 'Simpan buku'; $('bookFormTitle').textContent = 'Tambah buku'; $('tags').value = ''; $('tagEntry').value = ''; renderTagChips(); pendingWishId = ''; togglePurchaseField(); updateDraftStatus('book', false); renderDupWarning(); setIsbnStatus('', ''); $('moreFields').open = !!ui.moreFields; }
   function resetLoan(clearDraft = true) { if (clearDraft) clearDraftData('loan'); $('loanForm').reset(); clearFormErrors($('loanForm')); $('loanId').value = ''; $('loanBook').value = ''; $('loanBookSearch').value = ''; $('saveLoanBtn').textContent = 'Simpan pinjaman'; $('loanFormTitle').textContent = 'Pinjamkan buku'; updateDraftStatus('loan', false); }
   // ---------- Tag ----------
   const currentTags = () => parseTags($('tags').value);
@@ -2381,7 +2471,7 @@ window.PMCore = (() => {
     }
     return '';
   }
-  function setIsbnStatus(cls, msg) { const st = $('isbnStatus'); st.className = 'isbn-status' + (cls ? ' ' + cls : ''); st.textContent = msg; }
+  function setIsbnStatus(cls, msg) { const st = $('isbnStatus'); st.className = 'isbn-status' + (cls ? ' ' + cls : ''); st.textContent = msg; if (cls === 'ok' || cls === 'bad') st.insertAdjacentHTML('afterbegin', cls === 'ok' ? IC.checkc : IC.alert); }
   let isbnFilling = false;
   async function fillFromIsbn({ auto = false } = {}) {
     const raw = $('isbn').value.trim();
@@ -2407,7 +2497,7 @@ window.PMCore = (() => {
         if (c && !currentCover && isbnKey($('isbn').value) === isbnKey(raw)) { currentCover = c; $('coverPreview').innerHTML = `<img alt="Pratonton kulit buku" src="${esc(c)}"><span class="small">Kulit daripada ${esc(info.src)}</span>`; filled.push('kulit'); }
       }
       if (filled.some(f => ['penerbit', 'lokasi terbit', 'tahun', 'halaman', 'bahasa'].includes(f))) $('moreFields').open = true;
-      setIsbnStatus(filled.length ? 'ok' : '', filled.length ? `✓ Diisi daripada ${info.src}: ${filled.join(', ')}. Sila semak sebelum menyimpan.` : `Maklumat ditemui (${info.src}), tetapi medan berkaitan sudah diisi.`);
+      setIsbnStatus(filled.length ? 'ok' : '', filled.length ? `Diisi daripada ${info.src}: ${filled.join(', ')}. Sila semak sebelum menyimpan.` : `Maklumat ditemui (${info.src}), tetapi medan berkaitan sudah diisi.`);
       if (filled.length) { renderDupWarning(); scheduleDraft('book'); }
     } catch (e) { setIsbnStatus('bad', 'Carian gagal: ' + (navigator.onLine ? 'tidak dapat menghubungi pelayan maklumat buku' : 'tiada internet') + '.'); }
     finally { isbnFilling = false; $('isbnFillBtn').disabled = false; }
@@ -2551,7 +2641,7 @@ window.PMCore = (() => {
     const d = findDuplicates({ isbn: $('isbn').value, title: $('title').value, author: PMCore.ringkasPenulis(readContribs()) }, $('bookId').value);
     if (!d.length) { el.hidden = true; el.innerHTML = ''; return d; }
     el.hidden = false;
-    el.innerHTML = `<strong>⚠ Kemungkinan buku berganda.</strong> Buku ini mungkin sudah ada dalam koleksi:<ul>${d.slice(0, 5).map(x => `<li><strong>${esc(x.book.bookCode || '—')}</strong> · ${esc(x.book.title || '—')}${x.book.author ? ' — ' + esc(x.book.author) : ''} <span class="small">(${esc(x.reason)})</span><button type="button" class="btn secondary" data-view-dup="${esc(x.book.id)}">Lihat</button></li>`).join('')}</ul><span class="small">Anda masih boleh menyimpan jika ini naskhah tambahan.</span>`;
+    el.innerHTML = `<strong>${IC.alert}Kemungkinan buku berganda.</strong> Buku ini mungkin sudah ada dalam koleksi:<ul>${d.slice(0, 5).map(x => `<li><strong>${esc(x.book.bookCode || '—')}</strong> · ${esc(x.book.title || '—')}${x.book.author ? ' — ' + esc(x.book.author) : ''} <span class="small">(${esc(x.reason)})</span><button type="button" class="btn secondary" data-view-dup="${esc(x.book.id)}">Lihat</button></li>`).join('')}</ul><span class="small">Anda masih boleh menyimpan jika ini naskhah tambahan.</span>`;
     return d;
   }
   let dupTimer = null;
@@ -2634,13 +2724,14 @@ window.PMCore = (() => {
   function filteredBooks() {
     const q = $('bookSearch').value.toLowerCase().trim(), g = $('filterGenre').value, r = $('filterReading').value, tg = $('filterTag').value, dupOnly = $('filterDupes').checked;
     const dupIds = duplicateIds();
-    const shown = sortedBooks().filter(b => (!dupOnly || dupIds.has(b.id)) && (!q || [b.bookCode, b.title, b.author, b.isbn, b.publisher, b.purchase, b.publishPlace, b.series, b.tags, b.edition, b.language, b.originalTitle, ...(b.contributors || []).map(c => c.name)].some(v => (v || '').toLowerCase().includes(q))) && (!g || b.categoryId === g) && (!r || b.reading === r) && (!tg || parseTags(b.tags).some(t => lc(t) === tg)));
+    const shown = sortedBooks().filter(b => (!dupOnly || dupIds.has(b.id)) && (!q || [b.bookCode, b.title, b.author, b.isbn, b.publisher, b.purchase, b.publishPlace, b.series, b.tags, b.edition, b.language, b.originalTitle, ...(b.contributors || []).map(c => c.name + ' ' + (c.work || ''))].some(v => (v || '').toLowerCase().includes(q))) && (!g || b.categoryId === g) && (!r || b.reading === r) && (!tg || parseTags(b.tags).some(t => lc(t) === tg)));
     return { shown, dupIds, dupOnly };
   }
   // Paparan berperingkat: hanya paparan aktif dilukis, {PAGE} buku pada satu masa (koleksi besar kekal pantas)
   const PAGE = 60, mobileMq = window.matchMedia('(max-width:760px)');
   let rendered = 0, renderTarget = null, renderRow = null, lastDupIds = new Set();
   const dupBadge = b => (lastDupIds.has(b.id) ? ' <span class="pill st-amber">Berganda?</span>' : '');
+  const IC = {"camera": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z\"/><circle cx=\"12\" cy=\"13\" r=\"4\"/></svg>", "x": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6L6 18M6 6l12 12\"/></svg>", "alert": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z\"/><path d=\"M12 9v4M12 17h.01\"/></svg>", "refresh": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M23 4v6h-6M1 20v-6h6\"/><path d=\"M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15\"/></svg>", "checkc": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6L9 17l-5-5\"/></svg>", "xc": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M15 9l-6 6M9 9l6 6\"/></svg>", "award": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"8\" r=\"6\"/><path d=\"M8.2 13.4L7 22l5-3 5 3-1.2-8.6\"/></svg>", "star": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z\"/></svg>", "heart": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9z\"/></svg>", "cloud": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z\"/></svg>"};
   const ICON = {
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
     print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><rect x="6" y="14" width="12" height="8"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg>',
@@ -2651,8 +2742,8 @@ window.PMCore = (() => {
   const nil = '<span class="nil">—</span>';
   const pubCell = b => { const where = [b.publisher, b.publishPlace].filter(Boolean).map(esc).join(', '); return (b.year ? `<strong>${esc(b.year)}</strong>` : nil) + (where ? `<br><span class="small">${where}</span>` : ''); };
   const rowTable = b => `<tr><td>${coverHtml(b, 'cb-table')}</td><td><strong>${esc(b.bookCode || '—')}</strong></td><td><button type="button" class="linklike book-title" data-open-book="${esc(b.id)}">${esc(b.title || 'Nama buku tidak diisi')}</button>${dupBadge(b)}<br><span class="small">${esc(b.author || 'Penulis tidak dinyatakan')}</span>${b.isbn ? `<br><span class="small">ISBN ${esc(b.isbn)}</span>` : ''}${b.series ? `<br><span class="small">Siri: ${seriesLine(b)}</span>` : ''}${tagChips(b)}</td><td>${esc(b.format) || nil}<br><span class="small">${esc(bookCategoryLabel(b))}</span>${b.language ? `<br><span class="small">${esc(b.language)}</span>` : ''}</td><td class="col-st">${readingPill(b.reading)}</td><td>${money(b.price)}</td><td>${pubCell(b)}</td><td class="col-st">${loanPill(b)}</td><td class="no-print"><div class="row-actions"><button class="icon-act" type="button" data-edit-book="${esc(b.id)}" title="Edit" aria-label="Edit ${esc(b.title || 'buku')}">${ICON.edit}</button><button class="icon-act" type="button" data-print-book="${esc(b.id)}" title="Cetak rekod" aria-label="Cetak rekod ${esc(b.title || 'buku')}">${ICON.print}</button><button class="icon-act danger" type="button" data-delete-book="${esc(b.id)}" title="Padam" aria-label="Padam ${esc(b.title || 'buku')}">${ICON.del}</button></div></td></tr>`;
-  const rowList = b => `<div class="swipe-row" data-swipe="${esc(b.id)}"><div class="swipe-actions" aria-hidden="true"><button type="button" class="sa-lend" data-swipe-act="lend" tabindex="-1">${ICON.lend}Pinjam</button><button type="button" class="sa-del" data-swipe-act="delete" tabindex="-1">${ICON.del}Padam</button></div><button type="button" class="list-card" data-open-book="${esc(b.id)}">${coverHtml(b, 'cb-list')}<span><strong>${esc(b.title || 'Nama buku tidak diisi')}</strong><span class="small">${esc(b.author || '—')} · ${esc(b.bookCode || '')}</span><span class="meta">${readingPill(b.reading)}${activeLoan(b.id) ? loanPill(b) : ''}${dupBadge(b)}</span></span><span class="sel-mark" aria-hidden="true">✓</span></button></div>`;
-  const rowGallery = b => `<button type="button" class="gallery-card" data-open-book="${esc(b.id)}"><div class="gallery-cover">${coverImg(b, '', 'Kulit buku ' + (b.title || '')) || genCover(b)}<span class="cover-badges">${activeLoan(b.id) ? '<span class="pill st-amber">Dipinjam</span>' : ''}${lastDupIds.has(b.id) ? '<span class="pill st-amber">Berganda?</span>' : ''}</span><span class="read-dot" style="background:${READ_DOT[b.reading] || READ_DOT['Belum dibaca']}" title="${esc(b.reading || 'Belum dibaca')}"></span><span class="sel-mark" aria-hidden="true">✓</span></div><div class="gallery-info"><h3>${esc(b.title || 'Nama buku tidak diisi')}</h3><div class="author">${esc(b.author || 'Penulis tidak dinyatakan')}</div><div class="meta-line">${esc(b.bookCode || '—')}${b.series ? ' · ' + seriesLine(b) : ''} · ${esc(b.reading || 'Belum dibaca')}</div></div></button>`;
+  const rowList = b => `<div class="swipe-row" data-swipe="${esc(b.id)}"><div class="swipe-actions" aria-hidden="true"><button type="button" class="sa-lend" data-swipe-act="lend" tabindex="-1">${ICON.lend}Pinjam</button><button type="button" class="sa-del" data-swipe-act="delete" tabindex="-1">${ICON.del}Padam</button></div><button type="button" class="list-card" data-open-book="${esc(b.id)}">${coverHtml(b, 'cb-list')}<span><strong>${esc(b.title || 'Nama buku tidak diisi')}</strong><span class="small">${esc(b.author || '—')} · ${esc(b.bookCode || '')}</span><span class="meta">${readingPill(b.reading)}${activeLoan(b.id) ? loanPill(b) : ''}${dupBadge(b)}</span></span><span class="sel-mark" aria-hidden="true">${IC.checkc}</span></button></div>`;
+  const rowGallery = b => `<button type="button" class="gallery-card" data-open-book="${esc(b.id)}"><div class="gallery-cover">${coverImg(b, '', 'Kulit buku ' + (b.title || '')) || genCover(b)}<span class="cover-badges">${activeLoan(b.id) ? '<span class="pill st-amber">Dipinjam</span>' : ''}${lastDupIds.has(b.id) ? '<span class="pill st-amber">Berganda?</span>' : ''}</span><span class="read-dot" style="background:${READ_DOT[b.reading] || READ_DOT['Belum dibaca']}" title="${esc(b.reading || 'Belum dibaca')}"></span><span class="sel-mark" aria-hidden="true">${IC.checkc}</span></div><div class="gallery-info"><h3>${esc(b.title || 'Nama buku tidak diisi')}</h3><div class="author">${esc(b.author || 'Penulis tidak dinyatakan')}</div><div class="meta-line">${esc(b.bookCode || '—')}${b.series ? ' · ' + seriesLine(b) : ''} · ${esc(b.reading || 'Belum dibaca')}</div></div></button>`;
   function activeView() { const v = ui.view || 'table'; return v === 'table' ? (mobileMq.matches ? 'list' : 'table') : v; }
   function resetPaging() { rendered = 0; }
   function renderBooks() {
@@ -2690,9 +2781,9 @@ window.PMCore = (() => {
   // ---------- Penapis: cip aktif & panel "Tapis & Isih" (telefon) ----------
   const FILTERS = [['filterGenre', 'Kategori'], ['filterReading', 'Status'], ['filterTag', 'Tag']];
   function renderActiveFilters() {
-    const chips = FILTERS.filter(([id]) => $(id).value).map(([id, label]) => `<span class="chip">${esc(label)}: ${esc($(id).selectedOptions[0]?.textContent || $(id).value)}<button type="button" data-clear-filter="${id}" aria-label="Buang penapis ${esc(label)}">✕</button></span>`);
-    if ($('filterDupes').checked) chips.push('<span class="chip">Berganda sahaja<button type="button" data-clear-filter="filterDupes" aria-label="Buang penapis berganda">✕</button></span>');
-    if ($('bookSearch').value.trim()) chips.unshift(`<span class="chip">Carian: “${esc($('bookSearch').value.trim())}”<button type="button" data-clear-filter="bookSearch" aria-label="Kosongkan carian">✕</button></span>`);
+    const chips = FILTERS.filter(([id]) => $(id).value).map(([id, label]) => `<span class="chip">${esc(label)}: ${esc($(id).selectedOptions[0]?.textContent || $(id).value)}<button type="button" data-clear-filter="${id}" aria-label="Buang penapis ${esc(label)}">${IC.x}</button></span>`);
+    if ($('filterDupes').checked) chips.push(`<span class="chip">Berganda sahaja<button type="button" data-clear-filter="filterDupes" aria-label="Buang penapis berganda">${IC.x}</button></span>`);
+    if ($('bookSearch').value.trim()) chips.unshift(`<span class="chip">Carian: “${esc($('bookSearch').value.trim())}”<button type="button" data-clear-filter="bookSearch" aria-label="Kosongkan carian">${IC.x}</button></span>`);
     $('activeFilters').innerHTML = chips.join('');
     const n = FILTERS.filter(([id]) => $(id).value).length + ($('filterDupes').checked ? 1 : 0);
     $('filterCount').hidden = !n; $('filterCount').textContent = n;
@@ -2876,11 +2967,12 @@ window.PMCore = (() => {
   function openBookDetail(id) {
     const b = books.find(x => x.id === id); if (!b) return;
     detailId = id;
-    const loan = activeLoan(id), history = loans.filter(l => l.bookId === id).sort(byNewest), si = seriesInfo(b), dup = duplicateIds().has(id);
+    const loan = activeLoan(id), history = loans.filter(l => l.bookId === id).sort(byNewest), si = seriesInfo(b), dup = duplicateIds().has(id), karya = PMCore.senaraiKarya(b);
     const src = safeImg(b.cover);
     const rows = [['ID Buku', b.bookCode], ['Kategori', bookCategoryLabel(b)], ['Format', b.format], ['ISBN', b.isbn], ['Penerbit', b.publisher], ['Lokasi terbit', b.publishPlace], ['Tahun terbit', b.year], ['Edisi / cetakan', b.edition], ['Bahasa', b.language], ['Tajuk asal', b.translated ? b.originalTitle : ''], ['Bahasa asal', b.translated ? b.originalLanguage : ''], ['Bilangan halaman', b.pages], ['Siri', b.series ? `${b.series}${b.volume ? ' · jilid ' + b.volume : ''}${b.seriesTotal ? ' daripada ' + b.seriesTotal : ''}` : ''], ['Sumber', b.source], ['Lokasi pembelian', b.purchase], ['Harga', b.price !== '' ? money(b.price) : ''], ['Keadaan', b.condition], ['Ditambah pada', b.createdAt && b.createdAt > EPOCH ? fmtDate(b.createdAt) : '']].filter(([, v]) => str(v).trim());
     $('bdBody').innerHTML = `<div class="bd-top">${src ? `<img class="bd-cover" src="${esc(src)}" alt="Kulit buku">` : `<div class="bd-cover" style="display:block;overflow:hidden">${genCover(b)}</div>`}<div><h2 id="bdTitle">${esc(b.title || 'Nama buku tidak diisi')}</h2><div class="small bd-credits">${creditHtml(b)}</div>${b.translated ? `<div class="small" style="margin-top:3px">${esc(translationNote(b))}</div>` : ''}<div class="bd-pills">${readingPill(b.reading)}${loanPill(b)}${dup ? '<span class="pill st-amber">Berganda?</span>' : ''}${b.dupOk ? '<span class="pill st-grey">Naskhah tambahan</span>' : ''}</div>${tagChips(b)}</div></div>
       <dl class="bd-dl">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      ${karya.length ? `<div class="bd-section"><h3>Kandungan (${karya.length} tulisan)</h3><ol class="toc">${karya.map(k => `<li><span class="toc-w">${esc(k.work)}</span><span class="toc-a">${esc(k.names.join(', '))}</span></li>`).join('')}</ol></div>` : ''}
       ${si ? `<div class="bd-section"><h3>Siri: ${esc(b.series)}</h3><p class="small" style="margin:0 0 6px">Anda ada ${si.same.length} buku dalam siri ini${si.total ? ' (daripada ' + si.total + ' jilid)' : ''}.${si.missing.length ? ' <strong>Belum ada jilid: ' + si.missing.join(', ') + '</strong>' : ''}</p>${si.same.map(x => `<div class="loan-item">${x.id === id ? '<strong>' : '<button type="button" class="linklike" data-open-book="' + esc(x.id) + '">'}${x.volume ? 'Jilid ' + esc(x.volume) + ' · ' : ''}${esc(x.title)}${x.id === id ? ' (buku ini)</strong>' : '</button>'}</div>`).join('')}</div>` : ''}
       <div class="bd-section"><h3>Rekod pinjaman</h3>${history.length ? history.map(l => `<div class="loan-item"><strong>${esc(l.borrower || '—')}</strong> <span class="pill ${l.status === 'Dipinjam' ? 'st-amber' : 'st-teal'}">${esc(l.status)}</span><div class="small">${l.borrowDate ? 'Dipinjam ' + esc(fmtDate(l.borrowDate)) : ''}${l.returnDate ? ' · dipulangkan ' + esc(fmtDate(l.returnDate)) : ''}</div></div>`).join('') : '<p class="small">Buku ini belum pernah dipinjamkan.</p>'}</div>`;
     $('bdActions').innerHTML = `<button class="btn" type="button" data-bd="edit">Edit</button>${loan ? `<button class="btn secondary" type="button" data-bd="loan">Lihat pinjaman</button>` : `<button class="btn secondary" type="button" data-bd="lend">Pinjamkan</button>`}<button class="btn secondary" type="button" data-bd="print">Cetak</button><button class="btn secondary" type="button" data-bd="label">Label</button><button class="btn danger" type="button" data-bd="delete">Padam</button>`;
@@ -2938,7 +3030,7 @@ window.PMCore = (() => {
     const unread = books.filter(b => (b.reading || 'Belum dibaca') === 'Belum dibaca');
     if (reading.length) {
       $('heroKicker').textContent = reading.length > 1 ? `Sedang dibaca · ${reading.length} buku` : 'Sedang dibaca';
-      $('heroBooks').innerHTML = reading.map(b => heroCard(b, `<button type="button" class="btn" data-hero="finish" data-id="${esc(b.id)}">✓ Tandakan selesai</button>`)).join('');
+      $('heroBooks').innerHTML = reading.map(b => heroCard(b, `<button type="button" class="btn" data-hero="finish" data-id="${esc(b.id)}">${IC.checkc}Tandakan selesai</button>`)).join('');
     } else if (unread.length) {
       if (!unread.some(b => b.id === heroPick)) heroPick = unread[Math.floor(Math.random() * unread.length)].id;
       const b = unread.find(x => x.id === heroPick);
@@ -2954,7 +3046,7 @@ window.PMCore = (() => {
     const k = PMCore.kemajuanBacaan(books, year, settings.readingGoal);
     const C = 2 * Math.PI * 46, ring = p => `<svg class="goal-ring" viewBox="0 0 112 112" role="img" aria-label="${k.selesai} daripada ${k.sasaran} buku dibaca pada ${year}"><circle class="trk" cx="56" cy="56" r="46"/><circle class="val" cx="56" cy="56" r="46" transform="rotate(-90 56 56)" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - p / 100)).toFixed(1)}"/><text class="goal-num" x="56" y="58" text-anchor="middle">${k.selesai}</text><text class="goal-sub" x="56" y="76" text-anchor="middle">daripada ${k.sasaran}</text></svg>`;
     $('heroSide').innerHTML = (k.sasaran
-      ? `${ring(k.peratus)}<div><p><strong style="color:#fff">${k.peratus}%</strong> sasaran bacaan ${year}</p><p class="hero-count-line">${k.selesai >= k.sasaran ? '🎉 Sasaran tercapai!' : `${k.sasaran - k.selesai} buku lagi`}</p></div>`
+      ? `${ring(k.peratus)}<div><p><strong style="color:#fff">${k.peratus}%</strong> sasaran bacaan ${year}</p><p class="hero-count-line">${k.selesai >= k.sasaran ? IC.award + 'Sasaran tercapai!' : `${k.sasaran - k.selesai} buku lagi`}</p></div>`
       : `<div><p><strong style="color:#fff">${k.selesai}</strong> buku selesai dibaca pada ${year}</p><button type="button" class="linklike" data-hero="goal">Tetapkan sasaran tahunan</button></div>`)
       + `<div class="hero-count-line" id="heroBookCount">${books.length} buku dalam koleksi</div>`;
   }
@@ -2968,7 +3060,7 @@ window.PMCore = (() => {
     else if ((a === 'finish' || a === 'start') && b) {
       const before = { reading: b.reading, readAt: b.readAt };
       PMCore.tandaBacaan(b, a === 'finish' ? 'Selesai' : 'Sedang dibaca', todayStr()); katalog.simpan('books', b); katalog.selesai();
-      toast(a === 'finish' ? `"${b.title}" selesai dibaca. Tahniah! 🎉` : `Selamat membaca "${b.title}".`, { undo: () => { Object.assign(b, before); katalog.simpan('books', b); katalog.selesai(); } });
+      toast(a === 'finish' ? `"${b.title}" selesai dibaca. Tahniah!` : `Selamat membaca "${b.title}".`, { undo: () => { Object.assign(b, before); katalog.simpan('books', b); katalog.selesai(); } });
     }
   }));
   // ---------- Carta donut kategori ----------
@@ -3151,6 +3243,7 @@ window.PMCore = (() => {
   function printBookRecord(id) {
     const b = books.find(x => x.id === id); if (!b) return;
     const src = safeImg(b.cover), dash = v => (str(v).trim() ? esc(v) : '<span class="nil">—</span>');
+    const karya = PMCore.senaraiKarya(b);
     const credits = creditLines(b), byRole = r => (credits.find(c => c.role === r)?.names || []).join(', ');
     const biblio = [['Pengarang', byRole('Penulis') || (credits.length ? '' : b.author)], ['Editor', byRole('Editor')], ['Penterjemah', byRole('Penterjemah')], ['Ilustrator', byRole('Ilustrator')], ['Tajuk asal', b.translated ? b.originalTitle : ''], ['Bahasa asal', b.translated ? b.originalLanguage : ''], ['Penerbit', b.publisher], ['Tempat terbit', b.publishPlace], ['Tahun terbit', b.year], ['Edisi / cetakan', b.edition], ['ISBN', b.isbn], ['Bahasa', b.language], ['Bilangan halaman', b.pages ? b.pages + ' halaman' : ''], ['Siri', b.series ? b.series + (b.volume ? ', jilid ' + b.volume : '') + (b.seriesTotal ? ' (daripada ' + b.seriesTotal + ')' : '') : '']];
     const acquired = b.source ? b.source + (b.source === 'Beli' && b.purchase ? ' — ' + b.purchase : '') : '';
@@ -3179,6 +3272,8 @@ window.PMCore = (() => {
       dt{color:var(--muted);font-size:8pt;padding-top:1px}dd{margin:0;overflow-wrap:anywhere}.nil{color:#b5c0bc}
       .footer{margin-top:auto;padding-top:5mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:7.5pt;color:var(--muted)}
       .footer .ex{font-family:Georgia,serif;font-style:italic;font-size:10pt;color:var(--accent)}
+      .toc{margin:0;padding:0;list-style:none;counter-reset:t}.toc li{counter-increment:t;display:grid;grid-template-columns:7mm 1fr;padding:4px 0;border-bottom:.5pt solid var(--line);font-size:9.3pt;break-inside:avoid}
+      .toc li:before{content:counter(t) ".";color:var(--muted)}.toc .w{font-family:Georgia,serif}.toc .a{grid-column:2;color:var(--muted);font-size:8.3pt}
       @media screen and (max-width:820px){.sheet{width:100%;min-height:0;padding:18px}.main,.cols{grid-template-columns:1fr}}
     `;
     const body = `<main class="sheet rec">
@@ -3192,6 +3287,7 @@ window.PMCore = (() => {
           ${b.series ? `<div class="series">${esc(b.series)}${b.volume ? ', jilid ' + esc(b.volume) : ''}</div>` : ''}
           <div class="citation"><small>Rujukan bibliografi</small>${citation(b)}</div>
           <div class="section"><h2>Maklumat bibliografi</h2><dl>${items(biblio)}</dl></div>
+          ${karya.length ? `<div class="section"><h2>Kandungan</h2><ol class="toc">${karya.map(k => `<li><span class="w">${esc(k.work)}</span><span class="a">${esc(k.names.join(', '))}</span></li>`).join('')}</ol></div>` : ''}
         </section>
       </div>
       <div class="section"><h2>Maklumat koleksi</h2><dl class="cols">${items(koleksi)}</dl></div>
@@ -3522,13 +3618,13 @@ window.PMCore = (() => {
     $('scanVideo').hidden = !live; $('scanFrame').hidden = !live; $('scanMsg').hidden = live;
     if (msg != null) $('scanMsg').innerHTML = msg;
     $('scanStartBtn').disabled = state === 'starting' || live;
-    $('scanStartBtn').textContent = state === 'starting' ? 'Membuka kamera…' : live ? 'Kamera aktif' : state === 'done' ? '📷 Imbas buku lain' : '📷 Mula imbas';
+    $('scanStartBtn').innerHTML = state === 'starting' ? 'Membuka kamera…' : live ? 'Kamera aktif' : IC.camera + (state === 'done' ? 'Imbas buku lain' : 'Mula imbas');
     $('scanStopBtn').disabled = !live;
   }
   async function startPanelScan() {
     setScanUi('starting');
     try {
-      const ok = await startScanner($('scanVideo'), code => { $('scanCode').value = code; setScanUi('done', `✓ Barkod dibaca: <strong>${esc(code)}</strong>`); scanLookup(code); setTimeout(() => $('scanResult').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); });
+      const ok = await startScanner($('scanVideo'), code => { $('scanCode').value = code; setScanUi('done', `${IC.checkc}Barkod dibaca: <strong>${esc(code)}</strong>`); scanLookup(code); setTimeout(() => $('scanResult').scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); });
       if (ok !== false && scan.on) setScanUi('live');
     } catch (e) { stopScanner(); setScanUi('idle', 'Kamera tidak dapat diaktifkan: ' + esc(cameraError(e)) + '<br><br>Anda masih boleh menaip ISBN di bawah.'); }
   }
@@ -3553,8 +3649,8 @@ window.PMCore = (() => {
     const isIsbn = !!qi, wish = isIsbn ? wishlist.find(w => isbnKey(w.isbn) === qi) : null;
     out.innerHTML = `<div class="verdict no"><h3>BELUM ADA</h3><p>Kod <strong>${esc(raw)}</strong> tidak sepadan dengan mana-mana buku dalam koleksi anda.</p></div>` +
       (borrowed ? `<div class="notice">Anda sedang <strong>meminjam</strong> buku ini daripada ${esc(borrowed.lender)}${borrowed.dueDate ? ' (perlu dipulangkan ' + esc(borrowed.dueDate) + ')' : ''}.</div>` : '') +
-      (wish ? `<div class="notice">★ Sudah dalam <strong>senarai hajat</strong>: ${esc(wish.title)}${wish.targetPrice ? ' · sasaran ' + money(wish.targetPrice) : ''}</div>` : '') +
-      (isIsbn ? `<div class="scan-actions">${wish ? '' : `<div class="grid" style="grid-template-columns:2fr 1fr"><div class="field"><label for="scanWishTitle">Tajuk (pilihan)</label><input id="scanWishTitle" placeholder="Tajuk buku"></div><div class="field"><label for="scanWishPrice">Harga di kedai (RM)</label><input id="scanWishPrice" inputmode="decimal" placeholder="0.00"></div></div>`}<div class="actions" style="margin-top:10px">${wish ? '' : `<button class="btn" type="button" data-scan-wish="${esc(raw)}">☆ Tambah ke senarai hajat</button>`}<button class="btn secondary" type="button" data-scan-add="${esc(raw)}">+ Daftar sebagai buku baharu</button></div></div>` : '<p class="small">Semak ejaan kod. ISBN biasanya 13 digit bermula dengan 978 atau 979.</p>');
+      (wish ? `<div class="notice">${IC.heart.replace('class="ic"', 'class="ic ic-lead"')}Sudah dalam <strong>senarai hajat</strong>: ${esc(wish.title)}${wish.targetPrice ? ' · sasaran ' + money(wish.targetPrice) : ''}</div>` : '') +
+      (isIsbn ? `<div class="scan-actions">${wish ? '' : `<div class="grid" style="grid-template-columns:2fr 1fr"><div class="field"><label for="scanWishTitle">Tajuk (pilihan)</label><input id="scanWishTitle" placeholder="Tajuk buku"></div><div class="field"><label for="scanWishPrice">Harga di kedai (RM)</label><input id="scanWishPrice" inputmode="decimal" placeholder="0.00"></div></div>`}<div class="actions" style="margin-top:10px">${wish ? '' : `<button class="btn" type="button" data-scan-wish="${esc(raw)}">${IC.heart}Tambah ke senarai hajat</button>`}<button class="btn secondary" type="button" data-scan-add="${esc(raw)}">+ Daftar sebagai buku baharu</button></div></div>` : '<p class="small">Semak ejaan kod. ISBN biasanya 13 digit bermula dengan 978 atau 979.</p>');
   }
   $('scanResult').addEventListener('click', e => {
     const open = e.target.closest('[data-open-book]'), wish = e.target.closest('[data-scan-wish]'), add = e.target.closest('[data-scan-add]');
@@ -3568,7 +3664,7 @@ window.PMCore = (() => {
     if (add) { resetBook(true); showTab('formPanel'); $('isbn').value = add.dataset.scanAdd; renderDupWarning(); scheduleDraft('book'); $('title').focus(); fillFromIsbn({ auto: true }); }
   });
 
-  // Butang 📷 pada medan ISBN (borang buku, senarai hajat, pinjaman)
+  // Butang kamera pada medan ISBN (borang buku, senarai hajat, pinjaman)
   let scanTarget = '';
   function closeScanDialog() { const d = $('scanDialog'); stopScanner(); if (d.open) { if (typeof d.close === 'function') d.close(); else d.removeAttribute('open'); } }
   async function openScanDialog(title, onCode) {
@@ -3640,7 +3736,7 @@ window.PMCore = (() => {
     document.querySelectorAll('[data-stocklist]').forEach(b => { b.textContent = tabs[b.dataset.stocklist]; b.setAttribute('aria-selected', String(b.dataset.stocklist === stockListTab)); });
     const item = (b, action) => `<div class="stock-item"><span><strong>${esc(b.title || 'Tanpa tajuk')}</strong><span class="small"><span class="code-txt">${esc(b.bookCode || '')}</span> · ${esc(b.author || '—')} · ${esc(bookCategoryLabel(b) || '—')}</span></span>${action}</div>`;
     let html = '';
-    if (stockListTab === 'missing') html = missing.length ? missing.sort(cmpBy(b => b.bookCode)).map(b => item(b, `<button class="btn secondary small-btn" type="button" data-stock-mark="${esc(b.id)}">Tanda ditemui</button>`)).join('') : '<p class="empty">🎉 Semua buku dalam skop telah ditemui.</p>';
+    if (stockListTab === 'missing') html = missing.length ? missing.sort(cmpBy(b => b.bookCode)).map(b => item(b, `<button class="btn secondary small-btn" type="button" data-stock-mark="${esc(b.id)}">Tanda ditemui</button>`)).join('') : '<p class="empty">' + IC.award + 'Semua buku dalam skop telah ditemui.</p>';
     else if (stockListTab === 'found') html = found.length ? found.sort((a, b) => str(stock.found[b.id]).localeCompare(str(stock.found[a.id]))).map(b => item(b, `<button class="btn secondary small-btn" type="button" data-stock-unmark="${esc(b.id)}">Batal</button>`)).join('') : '<p class="empty">Belum ada buku diimbas.</p>';
     else html = unknown.length ? unknown.map(([code]) => `<div class="stock-item"><span><strong class="code-txt">${esc(code)}</strong><span class="small">Tidak sepadan dengan mana-mana buku dalam koleksi</span></span><span><button class="btn secondary small-btn" type="button" data-stock-add="${esc(code)}">Daftar</button> <button class="btn secondary small-btn" type="button" data-stock-drop="${esc(code)}">Buang</button></span></div>`).join('') : '<p class="empty">Tiada kod yang tidak dikenali.</p>';
     if (lent.length && stockListTab === 'missing') html += `<div class="stock-item" style="background:var(--soft)"><span class="small"><strong>Dikecualikan (sedang dipinjamkan):</strong> ${lent.map(b => esc(b.title) + ' → ' + esc(activeLoan(b.id)?.borrower || '')).join('; ')}</span></div>`;
@@ -3664,17 +3760,17 @@ window.PMCore = (() => {
       b = copies.find(x => !stock.found[x.id]);
       if (!b && copies.length) { b = copies[0]; dup = true; }
     } else if (b && stock.found[b.id]) dup = true;
-    if (b && !dup) { stock.found[b.id] = nowIso(); saveStock(); beep(true); stockLast('ok', `✓ Ditemui: ${esc(b.title)} <span class="code-txt">${esc(b.bookCode)}</span>`); }
+    if (b && !dup) { stock.found[b.id] = nowIso(); saveStock(); beep(true); stockLast('ok', `${IC.checkc}Ditemui: ${esc(b.title)} <span class="code-txt">${esc(b.bookCode)}</span>`); }
     else if (b) { beep(true); stockLast('dup', `Sudah diimbas sebelum ini: ${esc(b.title)} (${esc(b.bookCode)})${qi && books.filter(x => isbnKey(x.isbn) === qi).length > 1 ? ' — semua naskhah dengan ISBN ini telah ditanda' : ''}`); }
     else {
       const all = PMCore.cariKod(raw, books), outside = all.ikutKod[0] || all.ikutIsbn[0];
       beep(false);
       if (outside) stockLast('dup', `Buku ini di luar skop semakan${activeLoan(outside.id) ? ' / sedang dipinjamkan' : ''}: ${esc(outside.title)} (${esc(outside.bookCode)})`);
-      else { stock.unknown = stock.unknown || {}; stock.unknown[raw.trim()] = nowIso(); saveStock(); stockLast('bad', `✗ Tidak dikenali: <span class="code-txt">${esc(raw)}</span> — tiada dalam koleksi`); }
+      else { stock.unknown = stock.unknown || {}; stock.unknown[raw.trim()] = nowIso(); saveStock(); stockLast('bad', `${IC.xc}Tidak dikenali: <span class="code-txt">${esc(raw)}</span> — tiada dalam koleksi`); }
     }
     renderStock();
   }
-  function setStockCam(on) { $('stockVideo').hidden = !on; $('stockFrame').hidden = !on; $('stockMsg').hidden = on; $('stockCamBtn').disabled = on; $('stockCamStopBtn').disabled = !on; $('stockCamBtn').textContent = on ? 'Kamera aktif' : '📷 Mula kamera'; }
+  function setStockCam(on) { $('stockVideo').hidden = !on; $('stockFrame').hidden = !on; $('stockMsg').hidden = on; $('stockCamBtn').disabled = on; $('stockCamStopBtn').disabled = !on; $('stockCamBtn').innerHTML = on ? 'Kamera aktif' : IC.camera + 'Mula kamera'; }
   $('stockCamBtn').addEventListener('click', async () => {
     try { const ok = await startScanner($('stockVideo'), stockScan, { continuous: true }); if (ok !== false && scan.on) setStockCam(true); }
     catch (e) { stopScanner(); setStockCam(false); $('stockMsg').innerHTML = 'Kamera tidak dapat diaktifkan: ' + esc(cameraError(e)); }
@@ -3758,7 +3854,7 @@ window.PMCore = (() => {
       <label class="check" title="Sertakan semasa mendaftar"><input type="checkbox" data-b-inc ${it.include ? 'checked' : ''} aria-label="Sertakan buku ini"></label>
       <div><div class="bulk-top"><span class="code-txt">${it.isbn ? esc(it.isbn) : 'Tanpa ISBN'}</span> <span class="bulk-badges">${bulkBadges(it)}</span></div>
       <div class="bulk-inputs"><input data-b-f="title" placeholder="Tajuk *" value="${esc(it.title)}" aria-label="Tajuk"><input data-b-f="author" placeholder="Penulis *" value="${esc(it.author)}" aria-label="Penulis"><input data-b-f="price" inputmode="decimal" placeholder="Harga (RM)" value="${esc(it.price)}" aria-label="Harga"></div></div>
-      <button type="button" class="btn secondary small-btn" data-b-del aria-label="Buang dari senarai">✕</button></div>`;
+      <button type="button" class="btn secondary small-btn" data-b-del aria-label="Buang dari senarai">${IC.x}</button></div>`;
   }
   function bulkSummary() {
     const inc = bulk.items.filter(i => i.include), ready = inc.filter(bulkComplete);
@@ -3797,7 +3893,7 @@ window.PMCore = (() => {
     const qi = isbnKey(code);
     if (!PMCore.isIsbnBuku(code)) {
       const own = books.find(b => b.bookCode && normCode(b.bookCode) === normCode(code));
-      beep(false); bulkLast('bad', own ? `Ini nombor katalog buku sedia ada: ${esc(own.title)} (${esc(own.bookCode)})` : `✗ <span class="code-txt">${esc(code)}</span> bukan ISBN buku. ISBN bermula dengan 978 atau 979.`); return;
+      beep(false); bulkLast('bad', own ? `Ini nombor katalog buku sedia ada: ${esc(own.title)} (${esc(own.bookCode)})` : `${IC.xc}<span class="code-txt">${esc(code)}</span> bukan ISBN buku. ISBN bermula dengan 978 atau 979.`); return;
     }
     if (bulk.items.some(i => i.isbn && isbnKey(i.isbn) === qi)) { beep(true); bulkLast('dup', `Sudah dalam senarai: <span class="code-txt">${esc(code)}</span>`); return; }
     const owned = PMCore.dimiliki({ isbn: code }, books), wish = wishlist.find(w => isbnKey(w.isbn) === qi);
@@ -3810,9 +3906,9 @@ window.PMCore = (() => {
       if (!cur.author && info.author) { cur.author = formatAuthorName(info.author); changed = true; }
       if (changed) { saveBulk(); if (!$('bulkList').contains(document.activeElement)) renderBulk(); else bulkSummary(); }
     }).catch(() => {});
-    bulkLast(owned ? 'dup' : 'ok', owned ? `Ditambah, tetapi buku ini <strong>sudah ada</strong> (${esc(owned.bookCode)} · ${esc(owned.title)}). Tandakan jika ini naskhah tambahan.` : `✓ Ditambah: <span class="code-txt">${esc(code)}</span>${wish ? ' · ' + esc(wish.title) + ' (dari senarai hajat)' : ''} · ${bulk.items.length} dalam senarai`);
+    bulkLast(owned ? 'dup' : 'ok', owned ? `Ditambah, tetapi buku ini <strong>sudah ada</strong> (${esc(owned.bookCode)} · ${esc(owned.title)}). Tandakan jika ini naskhah tambahan.` : `${IC.checkc}Ditambah: <span class="code-txt">${esc(code)}</span>${wish ? ' · ' + esc(wish.title) + ' (dari senarai hajat)' : ''} · ${bulk.items.length} dalam senarai`);
   }
-  function setBulkCam(on) { $('bulkVideo').hidden = !on; $('bulkFrame').hidden = !on; $('bulkMsg').hidden = on; $('bulkCamBtn').disabled = on; $('bulkCamStopBtn').disabled = !on; $('bulkCamBtn').textContent = on ? 'Kamera aktif' : '📷 Mula imbas'; }
+  function setBulkCam(on) { $('bulkVideo').hidden = !on; $('bulkFrame').hidden = !on; $('bulkMsg').hidden = on; $('bulkCamBtn').disabled = on; $('bulkCamStopBtn').disabled = !on; $('bulkCamBtn').innerHTML = on ? 'Kamera aktif' : IC.camera + 'Mula imbas'; }
   $('bulkCamBtn').addEventListener('click', async () => {
     try { const ok = await startScanner($('bulkVideo'), bulkAdd, { continuous: true }); if (ok !== false && scan.on) setBulkCam(true); }
     catch (e) { stopScanner(); setBulkCam(false); $('bulkMsg').innerHTML = 'Kamera tidak dapat diaktifkan: ' + esc(cameraError(e)); }
@@ -3854,7 +3950,7 @@ window.PMCore = (() => {
     const doneItems = ready; bulk.items = bulk.items.filter(i => !doneItems.includes(i)); saveBulk();
     katalog.selesai(); renderBulk(); bulkCreated = created;
     const range = created.length > 1 ? `${created[0].bookCode} – ${created[created.length - 1].bookCode}` : created[0].bookCode;
-    bulkLast('ok', `✓ ${created.length} buku didaftarkan (${esc(range)})${removedWish.length ? ` · ${removedWish.length} dibuang daripada senarai hajat` : ''}. <button type="button" class="btn secondary small-btn" id="bulkLabelBtn">Cetak label untuk buku ini</button>`);
+    bulkLast('ok', `${IC.checkc}${created.length} buku didaftarkan (${esc(range)})${removedWish.length ? ` · ${removedWish.length} dibuang daripada senarai hajat` : ''}. <button type="button" class="btn secondary small-btn" id="bulkLabelBtn">Cetak label untuk buku ini</button>`);
     toast(`${created.length} buku didaftarkan.`, { undo: () => {
       katalog.buang('books', created.map(b => b.id));
       if (undoWish) undoWish.pulih();
@@ -4202,7 +4298,15 @@ window.PMCore = (() => {
       async cipta(payload) { const { error } = await tbl().insert({ user_id: uid, payload, updated_at: nowIso() }); if (error) { if (error.code === '23505' || /duplicate key|already exists/i.test(error.message || '')) return false; throw error; } return true; },
       async muatNaikKulit(path, blob, type) { const { error } = await bucket().upload(path, blob, { upsert: true, contentType: type, cacheControl: '3600' }); return error || null; },
       muatTurunKulit(path) { return bucket().download(path); },
-      async buangKulit(paths) { const { error } = await bucket().remove(paths); return error || null; }
+      async buangKulit(paths) { const { error } = await bucket().remove(paths); return error || null; },
+      async senaraiKulit() {
+        const out = [];
+        for (let off = 0; off < 20000; off += 1000) {
+          const { data, error } = await bucket().list(uid, { limit: 1000, offset: off }); if (error || !Array.isArray(data)) break;
+          out.push(...data.map(f => f.name).filter(Boolean)); if (data.length < 1000) break;
+        }
+        return out;
+      }
     };
   }
   const readCloud = () => supabasePort().baca();
@@ -4250,6 +4354,86 @@ window.PMCore = (() => {
     } catch (e) { console.warn(e); }
     finally { downloading = false; if (n) render(); }
   }
+  // ---------- Pulihkan gambar kulit ----------
+  const missingCovers = () => books.filter(b => !b.cover);
+  function renderCoverRescueInfo() {
+    const n = missingCovers().length, lost = books.filter(b => !b.cover && b.coverHash).length;
+    $('coverRescueInfo').textContent = !books.length ? 'Belum ada buku.' : n === 0 ? 'Semua buku mempunyai gambar kulit.'
+      : `${n} daripada ${books.length} buku tiada gambar kulit${lost ? ` (${lost} sepatutnya ada gambar)` : ''}. Sistem akan mencari dalam storan peranti, sandaran automatik, awan dan fail sandaran yang anda pilih.`;
+  }
+  let crFound = new Map();
+  async function rescueCovers({ fileBooks = null, fileLabel = '' } = {}) {
+    const target = missingCovers();
+    if (!target.length) { toast('Semua buku sudah mempunyai gambar kulit.'); renderCoverRescueInfo(); return; }
+    const btn = $('coverRescueBtn'), label = btn.innerHTML; btn.disabled = true; btn.textContent = 'Mencari…';
+    const found = new Map(), left = () => target.filter(b => !found.has(b.id));
+    const add = (map, src) => map.forEach((cover, id) => { if (!found.has(id)) found.set(id, { cover, src }); });
+    try {
+      if (fileBooks) add(PMCore.padanKulitPulih(target, fileBooks, safeImg), fileLabel);
+      if (store) for (const b of left()) { const c = safeImg(await store.get('covers', b.id).catch(() => '')); if (c) found.set(b.id, { cover: c, src: 'Storan peranti' }); }
+      if (store && store.kind === 'IndexedDB') {
+        const index = arr(await store.get('kv', 'backupIndex').catch(() => [])).slice().sort((a, b) => str(b.savedAt).localeCompare(str(a.savedAt)));
+        for (const m of index) {
+          if (!left().length) break;
+          const bk = await store.get('backups', m.id).catch(() => null);
+          if (bk && bk.data) add(PMCore.padanKulitPulih(left(), bk.data.books, safeImg), 'Sandaran automatik ' + fmtDate(m.savedAt));
+        }
+      }
+      if (left().length && cloudUser && supabaseClient && !storageBroken) {
+        try {
+          const port = supabasePort(), files = await port.senaraiKulit();
+          const byId = new Map(files.map(f => [f.replace(/\.[a-z0-9]+$/i, ''), port.uid + '/' + f]));
+          for (const b of left()) {
+            const path = (b.coverPath && b.coverPath.startsWith(port.uid + '/') ? b.coverPath : '') || byId.get(b.id); if (!path) continue;
+            const { data, error } = await port.muatTurunKulit(path); if (error || !data) continue;
+            const blob = /^image\//.test(data.type) ? data : new Blob([data], { type: extType(path) });
+            const url = safeImg(await blobToDataUrl(blob)); if (url) found.set(b.id, { cover: url, src: 'Awan' });
+          }
+        } catch (err) { console.warn('Carian kulit di awan gagal:', err); }
+      }
+    } finally { btn.disabled = false; btn.innerHTML = label; }
+    showCoverRescue(target, found);
+  }
+  function showCoverRescue(target, found) {
+    crFound = found;
+    const miss = target.filter(b => !found.has(b.id));
+    $('crTitle').textContent = found.size ? 'Gambar kulit ditemui' : 'Tiada gambar ditemui';
+    $('crSummary').textContent = found.size
+      ? `${found.size} daripada ${target.length} buku tanpa gambar ditemui. Nyahtanda gambar yang tidak mahu dipulihkan (contohnya gambar yang memang sengaja dibuang).`
+      : `Tiada salinan gambar ditemui bagi ${target.length} buku tanpa gambar dalam storan peranti, sandaran automatik${cloudUser ? ', awan' : ''}. Cuba “Cari dalam fail sandaran (.json)” jika anda pernah mengeksport sandaran, atau muat naik semula gambar melalui borang buku.`;
+    $('crTools').hidden = !found.size; $('crApplyBtn').hidden = !found.size; $('crAll').checked = true;
+    $('crList').hidden = !found.size;
+    $('crList').innerHTML = [...found].map(([id, f]) => { const b = books.find(x => x.id === id); return b ? `<label class="cr-item"><input type="checkbox" data-cr="${esc(id)}" checked><img src="${esc(f.cover)}" alt=""><span><strong>${esc(b.title || 'Tanpa tajuk')}</strong><small><span class="code-txt">${esc(b.bookCode || '')}</span>${b.author ? ' · ' + esc(b.author) : ''}</small><br><span class="cr-src">${esc(f.src)}</span></span></label>` : ''; }).join('')
+      + (found.size && miss.length ? '' : '');
+    $('crList').insertAdjacentHTML('afterend', '');
+    document.querySelectorAll('#coverRescueDialog .cr-missing').forEach(x => x.remove());
+    if (miss.length && found.size) $('crList').insertAdjacentHTML('afterend', `<details class="cr-missing"><summary>${miss.length} buku masih tanpa gambar</summary><ul>${miss.slice(0, 200).map(b => `<li>${esc(b.bookCode || '')} · ${esc(b.title || 'Tanpa tajuk')}</li>`).join('')}</ul></details>`);
+    updateCrApply();
+    const d = $('coverRescueDialog'); if (!d.open) d.showModal();
+  }
+  function updateCrApply() { const n = $('crList').querySelectorAll('[data-cr]:checked').length; $('crApplyBtn').textContent = `Pulihkan ${n} gambar`; $('crApplyBtn').disabled = !n; }
+  $('crList').addEventListener('change', () => { const all = [...$('crList').querySelectorAll('[data-cr]')]; $('crAll').checked = all.every(x => x.checked); updateCrApply(); });
+  $('crAll').addEventListener('change', () => { $('crList').querySelectorAll('[data-cr]').forEach(x => { x.checked = $('crAll').checked; }); updateCrApply(); });
+  $('crCancelBtn').addEventListener('click', () => $('coverRescueDialog').close());
+  $('crApplyBtn').addEventListener('click', () => {
+    let n = 0;
+    $('crList').querySelectorAll('[data-cr]:checked').forEach(x => {
+      const b = books.find(y => y.id === x.dataset.cr), f = crFound.get(x.dataset.cr); if (!b || !f || b.cover) return;
+      b.cover = f.cover; b.coverHash = hashStr(f.cover); b.coverUploaded = ''; touch(b); saveCover(b.id, f.cover); n++;
+    });
+    $('coverRescueDialog').close(); katalog.selesai(); renderCoverRescueInfo();
+    toast(n ? `${n} gambar kulit dipulihkan${cloudUser ? ' dan akan dimuat naik ke awan' : ''}.` : 'Tiada gambar dipulihkan.');
+  });
+  $('coverRescueBtn').addEventListener('click', () => rescueCovers());
+  $('coverRescueFile').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text()), list = Array.isArray(data) ? data : arr(data.books);
+      if (!list.length) { toast('Fail ini tiada senarai buku.'); return; }
+      await rescueCovers({ fileBooks: list, fileLabel: 'Fail ' + f.name });
+    } catch (err) { toast('Fail sandaran tidak dapat dibaca: ' + (err.message || err)); }
+  });
+
   // ---------- Status ping automatik (GitHub Actions → fungsi keepalive di Supabase) ----------
   let keepaliveCheckedAt = 0;
   function showKeepalive(cls, html) { const el = $('keepaliveStatus'); el.className = 'keepalive-line' + (cls ? ' ' + cls : ''); el.innerHTML = '<i aria-hidden="true"></i><div>' + html + '</div>'; el.hidden = false; }
@@ -4396,7 +4580,7 @@ window.PMCore = (() => {
     }
     $('connectCloudBtn').addEventListener('click', saveCloudSettings);
     $('toggleKeyBtn').addEventListener('click', () => { const k = $('cloudKey'); const show = k.type === 'password'; k.type = show ? 'text' : 'password'; $('toggleKeyBtn').textContent = show ? 'Sembunyi' : 'Tunjuk'; });
-    $('cloudKey').addEventListener('input', () => { const u = cleanUrl($('cloudUrl').value), k = cleanKey($('cloudKey').value); $('keyHint').textContent = u && k ? (checkSupabase(u, k) || '✓ Format URL dan kunci kelihatan betul.') : ''; });
+    $('cloudKey').addEventListener('input', () => { const u = cleanUrl($('cloudUrl').value), k = cleanKey($('cloudKey').value); { const bad = u && k ? checkSupabase(u, k) : ''; $('keyHint').innerHTML = !(u && k) ? '' : bad ? IC.alert + esc(bad) : IC.checkc + 'Format URL dan kunci kelihatan betul.'; } });
     const currentConnect = () => { const c = cloudSettings(); if (!c.url || !c.key) { toast('Simpan sambungan yang berjaya pada peranti ini dahulu.'); return null; } return makeConnectCode(c.url, c.key); };
     const copyText = (t, ok) => (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(ok), () => { prompt('Salin teks ini:', t); });
     $('copyConnectCodeBtn').addEventListener('click', () => { const c = currentConnect(); if (c) copyText(c, 'Kod sambungan disalin. Tampal di peranti lain (Tetapan → Guna kod).'); });
